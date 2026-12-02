@@ -37,15 +37,8 @@ See `write-docs`'s `references/git-sync-serialisation.md` for the wider round-tr
 
 The sentinel workflow below is for scaffolding — spaces that don't exist yet, so there's no ID to link to. If the target space already exists (you're adding a link from one already-published space into another), skip the sentinel step and just fetch the ID and path directly:
 
-```bash
-# 1. List spaces in the org, find the target by title
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/orgs/$ORG_ID/spaces" | jq '.items[] | {id, title}'
-
-# 2. List the target space's pages, find the target page's path
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/spaces/$SPACE_ID/content/pages" | jq '.pages[] | {title, path}'
-```
+1. List spaces in the org with `listSpacesInOrganizationById` (`GET /orgs/{organizationId}/spaces`) and find the target by `title`; keep its `id`.
+2. List the target space's pages with `listPages` (`GET /spaces/{spaceId}/content/pages`) and find the target page's `path` in `.pages[]`.
 
 Each page object's `path` field (not its `id`) is what goes after the space ID in the URL — it's the same path segment shown in the page's `urls.app` field. Compose: `https://app.gitbook.com/s/<spaceId>/<path>`.
 

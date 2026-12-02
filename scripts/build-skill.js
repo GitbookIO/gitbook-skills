@@ -48,7 +48,7 @@ const UMBRELLA_DESCRIPTION =
   "Work with GitBook end-to-end: author and format GitBook-flavored Markdown pages and blocks " +
   "(hints, tabs, steppers); design, scaffold, and configure documentation sites via the GitBook " +
   "REST API and Git Sync; generate and troubleshoot OpenAPI/Swagger API reference docs; create, " +
-  "push content to, and manage change requests and reviews over the REST API; build GitBook " +
+  "push content to, and manage change requests and reviews through the GitBook MCP; build GitBook " +
   "integrations (custom blocks, ContentKit UI, events, OAuth); and turn a ticket or pasted context into a reviewed " +
   "docs change with a site-wide sweep for other affected pages. Use whenever a task involves " +
   "GitBook: writing or editing docs, SUMMARY.md/.gitbook.yaml, site structure, OpenAPI " +

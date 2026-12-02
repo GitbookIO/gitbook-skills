@@ -2,19 +2,11 @@
 
 Worked examples of `SiteCustomizationSettings` payloads for the most common branding scenarios. The single most useful reference here is **`example-site/customization.json`** — a real export from a production-style site. Read it before attempting any customization payload; it shows how all the nested fields fit together far better than any abstract example.
 
-The pattern in every recipe: **GET current settings, modify the fields you care about with a small script, PUT the result back.** Don't construct payloads from scratch — required nested structures evolve and the GET response is your safest starting point.
+The pattern in every recipe: **get the current settings, modify the fields you care about, put the whole result back.** Don't construct payloads from scratch — required nested structures evolve and the current settings are your safest starting point.
 
-```bash
-ORG_ID=...
-SITE_ID=...
-GET_URL="https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/customization"
-PUT_URL="$GET_URL"
-
-CURRENT=$(curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" "$GET_URL")
-NEW=$(echo "$CURRENT" | jq '<your modifications>')
-curl -s -X PUT -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" -d "$NEW" "$PUT_URL"
-```
+1. `getSiteCustomizationById` (`GET /orgs/{organizationId}/sites/{siteId}/customization`) returns the current settings.
+2. Apply the recipe's changes to that object. The recipes below are written as `jq` expressions.
+3. `updateSiteCustomizationById` (`PUT` on the same path) with the whole modified object.
 
 ## Scenario 0 — Ultimate defaults (apply once, then layer brand on top)
 
@@ -273,25 +265,11 @@ This is the single highest-impact knob for dark-mode aesthetics — without it, 
 
 When a multi-space site has one space that needs different branding (e.g. an internal docs space with no AI and a different logo), set the overrides on the site-space:
 
-```bash
-SITE_SPACE_ID=...
-SS_GET_URL="https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/site-spaces/$SITE_SPACE_ID/customization"
+1. `getSiteSpaceCustomizationById` (`GET /orgs/{organizationId}/sites/{siteId}/site-spaces/{siteSpaceId}/customization`) returns the current override.
+2. Change what this space needs, for example `.ai.mode = "none"` to disable AI just for this space.
+3. `overrideSiteSpaceCustomizationById` (`PATCH` on the same path) with the result.
 
-SS_CURRENT=$(curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" "$SS_GET_URL")
-
-# Disable AI just for this space
-SS_NEW=$(echo "$SS_CURRENT" | jq '.ai.mode = "none"')
-
-curl -s -X PUT -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" -d "$SS_NEW" "$SS_GET_URL"
-```
-
-To reset the override and fall back to site-wide settings:
-
-```bash
-curl -s -X DELETE -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/site-spaces/$SITE_SPACE_ID/customization"
-```
+To reset the override and fall back to site-wide settings, send `DELETE` on the same path (REST only; the MCP server doesn't expose it).
 
 ## Field cheatsheet
 

@@ -73,17 +73,10 @@ Both forms resolve and neither is canonical. Write the short one — it's what G
 
 ### Finding a space ID and page path
 
-To link into an *existing* space you don't have IDs memorized for, pull both from the API (`GITBOOK_TOKEN` required):
+To link into an *existing* space you don't have IDs memorized for, look both up with the GitBook MCP server (or the same operations on the REST API):
 
-```bash
-# 1. List spaces in the org to find the target space's ID by title
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/orgs/$ORG_ID/spaces" | jq '.items[] | {id, title}'
-
-# 2. List that space's pages to find the target page's path
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/spaces/$SPACE_ID/content/pages" | jq '.pages[] | {title, path}'
-```
+1. `listSpacesInOrganizationById` (`GET /orgs/{organizationId}/spaces`) — find the target space's `id` by `title`.
+2. `listPages` (`GET /spaces/{spaceId}/content/pages`) — find the target page's `path` in `.pages[]`.
 
 Each page's `path` field is exactly the string to put after the space ID — no leading slash, no `.md`. Compose the two into `https://app.gitbook.com/s/<spaceId>/<path>`.
 

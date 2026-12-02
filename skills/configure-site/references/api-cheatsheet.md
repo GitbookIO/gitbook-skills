@@ -1,22 +1,12 @@
 # GitBook API cheatsheet
 
-All endpoints are at `https://api.gitbook.com/v1`. Authentication is `Authorization: Bearer $GITBOOK_TOKEN` on every request. JSON throughout.
+Each step below is a GitBook API operation, shown as its operation ID, its method and path under `https://api.gitbook.com/v1`, and its JSON body. Over the GitBook MCP server, run it with `invoke_operation` and the operation ID (`describe_operation` shows its inputs). Over the REST API, send the same method, path and body; every request requires a GitBook personal access token (see `SKILL.md`). The few operations marked **REST only** are not exposed by the MCP server.
 
-This cheatsheet is scoped to what the `configure-site` skill actually needs. The full API surface is much larger — for less common endpoints, search the GitBook docs directly.
+This cheatsheet is scoped to what the `configure-site` skill actually needs. The full API surface is much larger — for less common operations, use the MCP server's `search` or the GitBook API docs.
 
-## Auth and discovery
+## Discovery
 
-`GITBOOK_TOKEN` should already be set in the environment by the time you reach this cheatsheet — see the token acquisition flow in `SKILL.md` (prompt the user to paste a personal access token created at https://app.gitbook.com/account/developer). Never store it on disk, never echo it back, never commit it.
-
-```bash
-# Verify token and get the authenticated user
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/user
-
-# List the user's organizations
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs
-```
+- `listOrganizationsForAuthenticatedUser` — `GET /orgs` — the organizations the user belongs to.
 
 When the user has multiple orgs, **show the list with org titles and ask them to confirm by name**, even if there's only one — site creation in the wrong org is a real and visible mistake. Save the chosen `organizationId` for the rest of the session.
 
@@ -24,15 +14,14 @@ When the user has multiple orgs, **show the list with org titles and ask them to
 
 ### Create a site
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "My Product Docs",
-    "type": "ultimate",
-    "visibility": "public"
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites
+`createSite` — `POST /orgs/{organizationId}/sites`
+
+```json
+{
+  "title": "My Product Docs",
+  "type": "ultimate",
+  "visibility": "public"
+}
 ```
 
 Request body fields:
@@ -46,38 +35,25 @@ Response is the full `Site` object. Save `id` for subsequent calls; the `urls.ap
 
 ### List sites in an org
 
-```bash
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites
-```
+`listSites` — `GET /orgs/{organizationId}/sites` (the MCP server also has a named `list_sites` tool).
 
 ### Get / update a site
 
-```bash
-# Get
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID
-
-# Update (PATCH)
-curl -s -X PATCH -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"title": "New Title"}' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID
-```
+- `getSiteById` — `GET /orgs/{organizationId}/sites/{siteId}`
+- `updateSiteById` — `PATCH /orgs/{organizationId}/sites/{siteId}`, body such as `{"title": "New Title"}`
 
 ## Spaces
 
 ### Create a space (in an org)
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Guides",
-    "emoji": "📚",
-    "visibility": "in-collection"
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/spaces
+`createSpace` — `POST /orgs/{organizationId}/spaces`
+
+```json
+{
+  "title": "Guides",
+  "emoji": "📚",
+  "visibility": "in-collection"
+}
 ```
 
 Notes:
@@ -89,21 +65,12 @@ Notes:
 
 ### Get a space / list a space's tree
 
-```bash
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/spaces/$SPACE_ID
-
-# Get the content tree (pages and groups)
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/spaces/$SPACE_ID/content
-```
+- `getSpaceById` — `GET /spaces/{spaceId}`
+- `getCurrentRevision` — `GET /spaces/{spaceId}/content` — the content tree (pages and groups)
 
 ### Get the Git Sync state of a space
 
-```bash
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/spaces/$SPACE_ID/git/info
-```
+`getSpaceGitInfo` — `GET /spaces/{spaceId}/git/info`
 
 Returns `{repoName, installationProvider: "github" | "gitlab", integration, url, updatedAt}` when sync is set up; 404 when not. Use this to verify the user finished the UI handoff. There's no equivalent site-level status endpoint yet — verify a site-wide setup by checking each of its spaces this way.
 
@@ -113,20 +80,12 @@ Returns `{repoName, installationProvider: "github" | "gitlab", integration, url,
 
 Spaces have a tag library with a hierarchy: **categories** (organize only, can't be applied to pages), and standard tags that sit under a category. Page tags live in page frontmatter `tags:`; the library lives in `.gitbook/tags.yaml` when Git Sync is on (syntax in `write-docs/references/blocks.md`).
 
-```bash
-# List every tag and category of the published revision, parents before children,
-# each with `parent` and `pageCount` (distinct visible pages tagged with it or any descendant)
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/spaces/$SPACE_ID/content/tags                 # listTags
-
-# Narrow the page tree to pages carrying any of these tag/category slugs (OR; includes descendants)
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  "https://api.gitbook.com/v1/spaces/$SPACE_ID/content/pages?tag=feature&tag=beta"   # listPages
-```
+- `listTags` — `GET /spaces/{spaceId}/content/tags` — every tag and category of the published revision, parents before children, each with `parent` and `pageCount` (distinct visible pages tagged with it or any descendant).
+- `listPages` — `GET /spaces/{spaceId}/content/pages?tag=feature&tag=beta` — narrows the page tree to pages carrying any of these tag/category slugs (OR; includes descendants).
 
 - `RevisionTag` fields: `slug` (immutable), `label`, `color`, `kind` (`"category"` or omitted), `parent` (slug, omitted at root), `emoji` or `icon`.
 - `listPages` and `listPagesInChangeRequest` accept `tag` (repeatable). Hidden pages are excluded and unknown slugs match nothing.
-- **Edit tags** through a change request: `POST /spaces/{spaceId}/change-requests/{crId}/content` with `insert_tags`, `update_tag`, `delete_tag` changes (field details in the `cr-create` skill).
+- **Edit tags** through a change request: `updateChangeRequestContent` (`POST /spaces/{spaceId}/change-requests/{crId}/content`) with `insert_tags`, `update_tag`, `delete_tag` changes (field details in the `cr-create` skill).
 - Over MCP there are no named tag tools: use `search` → `describe_operation` → `invoke_operation` with `listTags` / `listPages`.
 - GitBook docs (change request #1432) also describe `GET /spaces/{spaceId}/content/tags/{tagSlug}/page-count` and `GET /spaces/{spaceId}/content/tags/{tagSlug}/pages`. These are **not in `openapi.json` yet** — confirm with `search`/`describe_operation` before relying on them; `listTags` + `listPages?tag=` already cover the use cases.
 
@@ -147,45 +106,42 @@ This is the most common API confusion. The TL;DR:
 - If the spaces are **semantically distinct** (the common case — "Guides", "API Reference", "Changelog" are different bodies of content) → **use sections**. Each section gets its own top-nav tab and URL slug.
 - If the spaces are **variants of the same content** → use site-spaces directly. The canonical use case is auto-translation (one English space, plus auto-translated French/German/Japanese variants — all at the same URL with a language switcher). It's a niche feature.
 
-Defaulting to sections is almost always correct. If you find yourself reaching for `POST /site-spaces` for unrelated content, you probably want `POST /sections` instead.
+Defaulting to sections is almost always correct. If you find yourself reaching for `addSpaceToSite` (`POST /site-spaces`) for unrelated content, you probably want `addSectionToSite` (`POST /sections`) instead.
 
 ### Add a section to a site
 
-The pattern is **POST + PATCH** because the POST silently drops some fields:
+The pattern is **create + update** because the create call silently drops some fields:
 
-```bash
-# Step 1: POST creates the section with title, icon, and the linked space
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "spaceId": "<existing-space-id>",
-    "title": "Developers",
-    "icon": "code"
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/sections
-# → returns the created section with id="<section-id>"
+1. `addSectionToSite` — `POST /orgs/{organizationId}/sites/{siteId}/sections` creates the section with title, icon, and the linked space, and returns it with its `id`:
 
-# Step 2: PATCH sets the description (POST silently drops it)
-curl -s -X PATCH -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "description": "API reference, SDKs, and webhooks."
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/sections/<section-id>
-```
+   ```json
+   {
+     "spaceId": "<existing-space-id>",
+     "title": "Developers",
+     "icon": "code"
+   }
+   ```
 
-Required on POST: `spaceId` (existing space). Strongly recommended: `title` (2–128 chars), `icon` (Font Awesome name like `code`, `house`, `id-card`, `clock-rotate-left`).
+2. `updateSiteSectionById` — `PATCH /orgs/{organizationId}/sites/{siteId}/sections/{siteSectionId}` sets the description (the create call silently drops it):
 
-**`description` must be set via PATCH after creation** — POSTing it inline is accepted by the API but the value is dropped from the created section. Same applies to `localizedTitle` and `localizedDescription` (language→string maps).
+   ```json
+   {
+     "description": "API reference, SDKs, and webhooks."
+   }
+   ```
+
+Required on create: `spaceId` (existing space). Strongly recommended: `title` (2–128 chars), `icon` (Font Awesome name like `code`, `house`, `id-card`, `clock-rotate-left`).
+
+**`description` must be set with an update after creation** — sending it on create is accepted by the API but the value is dropped from the created section. Same applies to `localizedTitle` and `localizedDescription` (language→string maps).
 
 The created section also gets `path` (URL slug derived from title), `default`, `draft`, and a `siteSpaces` array.
 
 ### The auto-created wrapper section gotcha
 
-When you create a site and then add spaces via `POST /site-spaces` (instead of `POST /sections`), GitBook auto-creates a wrapper section named after the site itself to contain them. If you later want to convert to a proper sections-based layout, you have to:
+When you create a site and then add spaces with `addSpaceToSite` (instead of `addSectionToSite`), GitBook auto-creates a wrapper section named after the site itself to contain them. If you later want to convert to a proper sections-based layout, you have to:
 
 1. Create the new sections you actually want.
-2. `DELETE` the auto-created wrapper section.
+2. Delete the auto-created wrapper section.
 
 Conversely, if you start with sections from the beginning, this never appears. **Default to creating sections explicitly from the start** to avoid the cleanup later.
 
@@ -193,14 +149,13 @@ Conversely, if you start with sections from the beginning, this never appears. *
 
 For the auto-translation variant case only:
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "spaceId": "<existing-space-id>",
-    "sectionId": "<optional-section-id>"
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/site-spaces
+`addSpaceToSite` — `POST /orgs/{organizationId}/sites/{siteId}/site-spaces`
+
+```json
+{
+  "spaceId": "<existing-space-id>",
+  "sectionId": "<optional-section-id>"
+}
 ```
 
 If `sectionId` is omitted, the space is added at the root level (or in the default section). For unrelated content, **use sections instead** — see above.
@@ -211,10 +166,7 @@ When a site has 3+ closely related sections, they can be wrapped in a **section 
 
 ### Get the full site structure
 
-```bash
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/structure
-```
+`getSiteStructure` — `GET /orgs/{organizationId}/sites/{siteId}/structure` (the MCP server also has a named `get_site_structure` tool).
 
 Returns `{type: "sections" | "siteSpaces", structure: [...]}`. Each entry in `structure` has an `object` field — `site-space`, `site-section`, or `site-section-group` — and is recursive (groups can contain more groups).
 
@@ -222,45 +174,26 @@ For each `site-section`, the `siteSpaces` array contains one entry per language.
 
 ## Customization (branding)
 
-The customization endpoints are the meat of the branding workflow. The schema is large — there are recipe examples in `customization-recipes.md`; this section just shows the mechanics.
+The customization operations are the meat of the branding workflow. The schema is large — there are recipe examples in `customization-recipes.md`; this section just shows the mechanics.
 
 ### Get current customization
 
-```bash
-# Site-wide (the default that applies to all spaces)
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/customization
-
-# Per-site-space override
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/site-spaces/$SITE_SPACE_ID/customization
-```
+- `getSiteCustomizationById` — `GET /orgs/{organizationId}/sites/{siteId}/customization` — site-wide (the default that applies to all spaces).
+- `getSiteSpaceCustomizationById` — `GET /orgs/{organizationId}/sites/{siteId}/site-spaces/{siteSpaceId}/customization` — per-site-space override.
 
 ### Update customization
 
-The customization endpoint expects a *full* `SiteCustomizationSettings` payload. The safe pattern is read-modify-write:
+`updateSiteCustomizationById` — `PUT /orgs/{organizationId}/sites/{siteId}/customization` — expects a *full* `SiteCustomizationSettings` payload. The safe pattern is read-modify-write:
 
-```bash
-# 1. Get current
-CURRENT=$(curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/customization)
+1. Get the current settings with `getSiteCustomizationById`.
+2. Change only the fields you need in that object, for example `styling.primaryColor` to `{"light": "#0E5BFF", "dark": "#5B8CFF"}` and `styling.theme` to `"clean"`.
+3. Send the whole object back with `updateSiteCustomizationById`.
 
-# 2. Modify in jq (or in a small script)
-NEW=$(echo "$CURRENT" | jq '.styling.primaryColor = {"light": "#0E5BFF", "dark": "#5B8CFF"} | .styling.theme = "clean"')
-
-# 3. PUT it back
-curl -s -X PUT -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d "$NEW" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/customization
-```
+A per-site-space override is set with `overrideSiteSpaceCustomizationById` (`PATCH …/site-spaces/{siteSpaceId}/customization`).
 
 ### Reset a per-site-space override
 
-```bash
-curl -s -X DELETE -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/sites/$SITE_ID/site-spaces/$SITE_SPACE_ID/customization
-```
+**REST only:** `DELETE /orgs/{organizationId}/sites/{siteId}/site-spaces/{siteSpaceId}/customization`
 
 This drops the override; the site-space falls back to the site-wide settings.
 
@@ -268,32 +201,26 @@ This drops the override; the site-space falls back to the site-wide settings.
 
 When the user wants to ingest existing external content quickly:
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "source": {
-      "type": "website",
-      "url": "https://docs.example.com"
-    },
-    "target": {
-      "space": "<spaceId>"
-    },
-    "enhance": true
-  }' \
-  https://api.gitbook.com/v1/org/$ORG_ID/imports
+**REST only:** `POST /org/{organizationId}/imports`
+
+```json
+{
+  "source": {
+    "type": "website",
+    "url": "https://docs.example.com"
+  },
+  "target": {
+    "space": "<spaceId>"
+  },
+  "enhance": true
+}
 ```
 
-Source can also be `{"type": "file", "files": [...]}` for a file-based import. The `enhance: true` flag has GitBook's AI clean up the imported content. Returns a `ContentImportRun` with an `id` you can poll.
+Source can also be `{"type": "file", "files": [...]}` for a file-based import. The `enhance: true` flag has GitBook's AI clean up the imported content. Returns a `ContentImportRun` with an `id` you can poll with `getImportRun` (`GET /org/{organizationId}/imports/{importRunId}`).
 
 ## Apply a space template
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"id": "<template-id>"}' \
-  https://api.gitbook.com/v1/spaces/$SPACE_ID/content/template
-```
+`applyTemplateToSpace` — `POST /spaces/{spaceId}/content/template`, body `{"id": "<template-id>"}`
 
 Templates are a quick way to seed an empty space with reasonable starter content. The template ID must be one the org has access to.
 
@@ -305,49 +232,38 @@ API reference spaces should auto-generate their endpoint pages from an OpenAPI s
 
 The simplest path — the spec lives somewhere reachable (GitHub Pages, raw file in a repo, your own CDN), and GitBook fetches it on a schedule.
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "slug": "lyra-feedback-v1",
-    "source": {
-      "url": "https://lyra-app.github.io/api/v1/openapi.yaml"
-    }
-  }' \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/openapi
+`createOpenAPISpec` — `POST /orgs/{organizationId}/openapi`
+
+```json
+{
+  "slug": "lyra-feedback-v1",
+  "source": {
+    "url": "https://lyra-app.github.io/api/v1/openapi.yaml"
+  }
+}
 ```
 
 Response includes the spec object with `id`, `slug`, `processingState`. The slug is what goes into the space's SUMMARY.md.
 
-### Register a spec by uploading the file directly
+### Register a spec from its text
 
-Use this when the spec isn't hosted publicly, or when the source-of-truth should live in GitBook rather than a separate repo.
+Use this when the spec isn't hosted publicly, or when the source-of-truth should live in GitBook rather than a separate repo. There is no multipart file upload: send the file's content as `source.text`.
 
-```bash
-curl -s -X POST -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  -F "slug=lyra-feedback-v1" \
-  -F "file=@./openapi.yaml" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/openapi
+```json
+{
+  "slug": "lyra-feedback-v1",
+  "source": {
+    "text": "<contents of openapi.yaml>"
+  }
+}
 ```
 
 ### List, get, update, delete
 
-```bash
-# List specs in an org
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/openapi
-
-# Get one spec
-curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/openapi/$SPEC_ID
-
-# Update (replace) a spec — same body shape as create
-curl -s -X PATCH -H "Authorization: Bearer $GITBOOK_TOKEN" ...
-
-# Delete
-curl -s -X DELETE -H "Authorization: Bearer $GITBOOK_TOKEN" \
-  https://api.gitbook.com/v1/orgs/$ORG_ID/openapi/$SPEC_ID
-```
+- `listOpenAPISpecs` — `GET /orgs/{organizationId}/openapi` — specs in an org.
+- `getOpenAPISpecBySlug` — `GET /orgs/{organizationId}/openapi/{specSlug}` — one spec.
+- `createOrUpdateOpenAPISpecBySlug` — `PUT /orgs/{organizationId}/openapi/{specSlug}` — replace a spec's source, body `{"source": {"url": …}}` or `{"source": {"text": …}}`. Don't use `PATCH` for this: it only changes the spec's visibility.
+- **REST only:** `DELETE /orgs/{organizationId}/openapi/{specSlug}` — delete a spec.
 
 ### Two upload strategies — when to pick which
 
@@ -385,8 +301,8 @@ GitBook expands this entry at render time into one nav item per operation in the
 
 ## Error handling notes
 
-- **401 Unauthorized** — bad PAT. Surface this clearly; don't retry silently.
-- **403 Forbidden** — usually a permission issue (PAT belongs to a user without access to the org/site, or the feature requires a higher site plan).
+- **401 Unauthorized** — not signed in, or a bad token. Surface this clearly; don't retry silently.
+- **403 Forbidden** — usually a permission issue (the user has no access to the org/site, or the feature requires a higher site plan).
 - **404 Not Found** — wrong ID, or the resource was deleted. For sites/spaces this is permanent after 7 days.
 - **409 Conflict** — usually means the requested operation would not change state (e.g. transferring a space to its current org).
 - **412 Precondition Failed** — operation can't be done in the current state.
