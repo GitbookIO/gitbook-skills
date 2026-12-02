@@ -82,15 +82,7 @@ Don't default to this path — it fragments where content lives and each space t
 
 ## Verifying afterwards
 
-After the user confirms they're done, verify each space programmatically (there's no site-level Git Sync status endpoint yet — check per space):
-
-```bash
-for space_id in $SPACE_IDS; do
-  echo "=== $space_id ==="
-  curl -s -H "Authorization: Bearer $GITBOOK_TOKEN" \
-    https://api.gitbook.com/v1/spaces/$space_id/git/info
-done
-```
+After the user confirms they're done, verify each space programmatically (there's no site-level Git Sync status endpoint yet — check per space) with `getSpaceGitInfo` (`GET /spaces/{spaceId}/git/info`).
 
 For each space, expect a 200 with `{repoName, installationProvider, integration, url, updatedAt}`. A 404 means sync isn't set up — point the user back to the relevant step.
 

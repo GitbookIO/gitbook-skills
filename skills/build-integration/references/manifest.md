@@ -157,11 +157,7 @@ secrets:
     CLIENT_SECRET: ${{ env.CLIENT_SECRET }}
 ```
 
-Env vars are not loaded into the manifest automatically; wrap the CLI with [`dotenv-cli`](https://www.npmjs.com/package/dotenv-cli) so `.env` is visible at publish time, e.g. in `package.json`:
-
-```json
-{ "scripts": { "publish": "dotenv -- gitbook integration publish" } }
-```
+Env vars are not loaded into the manifest automatically: they must be set in the shell or CI job that runs `gitbook integration publish`.
 
 At runtime the values appear as `context.environment.secrets.CLIENT_ID`.
 

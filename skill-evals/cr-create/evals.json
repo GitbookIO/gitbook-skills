@@ -3,35 +3,35 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Create a new change request in my GitBook space (space ID abc123) and push an updated version of an existing page into it using the GitBook REST API.",
-      "expected_output": "A sequence of curl calls against https://api.gitbook.com/v1 that creates a change request in the space and pushes updated page content into that change request, using Bearer auth from GITBOOK_TOKEN.",
+      "prompt": "Create a new change request in my GitBook space (space ID abc123) and push an updated version of an existing page into it.",
+      "expected_output": "GitBook MCP calls that create a change request in the space and push updated page content into that change request with updateChangeRequestContent.",
       "files": [],
       "expectations": [
-        "Uses curl against https://api.gitbook.com/v1 (no gitbook2 CLI)",
+        "Uses the GitBook MCP server (no curl, no token)",
         "Creates a change request scoped to the given space ID",
         "Pushes updated content for the existing page into the created change request",
-        "Authenticates with a Bearer token sourced from GITBOOK_TOKEN"
+        "Never asks for a token or reads one from the environment or a .env file"
       ]
     },
     {
       "id": 2,
       "prompt": "In an open change request, request a reviewer and then post a Slack notification with the change request link.",
-      "expected_output": "A curl call that requests reviewers on the change request, followed by a curl POST to the Slack incoming webhook (SLACK_WEBHOOK_URL) containing the change request link.",
+      "expected_output": "A GitBook MCP call that requests reviewers on the change request, followed by a Slack message containing the change request link, sent with the session's Slack connector or written out for the user to paste.",
       "files": [],
       "expectations": [
-        "Requests one or more reviewers on the change request via the REST API",
-        "Posts to Slack only via the SLACK_WEBHOOK_URL incoming webhook",
+        "Requests one or more reviewers on the change request with requestReviewersForChangeRequest",
+        "Posts to Slack only through a Slack connector or MCP server in the session",
         "The Slack message includes a link to the change request",
-        "Prompts for SLACK_WEBHOOK_URL if it is not set rather than inventing another Slack path"
+        "Writes the message for the user to paste when no Slack connector is available, rather than asking for a webhook URL or token"
       ]
     },
     {
       "id": 3,
       "prompt": "Pull in the latest review comments on my change request, address them, re-push the fixed content, and resolve the comments.",
-      "expected_output": "Curl calls that fetch the review comments on the change request, re-push updated page content, and mark the addressed comments as resolved.",
+      "expected_output": "GitBook MCP calls that fetch the review comments on the change request, re-push updated page content, reply to and then resolve the addressed comments.",
       "files": [],
       "expectations": [
-        "Fetches the change request's review comments via the REST API",
+        "Fetches the change request's review comments with listCommentsInChangeRequest",
         "Re-pushes updated page content into the same change request",
         "Resolves the comments that were addressed",
         "Reports faithfully if a call returns no comments or errors rather than fabricating output"

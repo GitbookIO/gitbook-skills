@@ -1,20 +1,21 @@
-# API and MCP auth for agents
+# Connecting to the GitBook API and MCP servers
 
-How agents authenticate to the GitBook REST API and MCP servers without a browser. Verified against the live docs (gitbook.com/docs) and the workspace MCP in Nov 2026.
-
-## Credentials
-
-- **Personal access token (PAT).** Create one at https://app.gitbook.com/account/developer. It is the one credential that works everywhere: REST API (`Authorization: Bearer <token>` against `https://api.gitbook.com/v1`), the CLI, and the workspace MCP.
-- **Never** write a token to a file, echo it back, or commit it. If the user must paste one, export it (`export GITBOOK_TOKEN=...`) and don't repeat it.
+How agents reach the GitBook workspace MCP server and the REST API. Verified against the live docs (gitbook.com/docs) and the workspace MCP in Nov 2026.
 
 ## Workspace MCP (read/write)
 
 - URL: `https://mcp.gitbook.com/mcp`. Streamable HTTP only (not stdio or SSE).
-- Auth is either OAuth (the client handles sign-in; don't add a bearer header) or a PAT sent as `Authorization: Bearer <token>`.
-- Claude Code with a PAT: `claude mcp add --transport http gitbook-mcp https://mcp.gitbook.com/mcp --header "Authorization: Bearer $GITBOOK_TOKEN"`.
-- Codex with a PAT: set `bearer_token_env_var = "GITBOOK_MCP_TOKEN"` on the server entry in `~/.codex/config.toml`.
+- Sign-in is OAuth: the client handles it, so don't add a bearer header.
+- Claude Code: `claude mcp add --transport http gitbook-mcp https://mcp.gitbook.com/mcp`, then `/mcp` to sign in.
+- Codex: `codex mcp add gitbook-mcp --url https://mcp.gitbook.com/mcp`.
 - It exposes a small set of curated tools (for example `list_sites`, `get_site_structure`, `get_page`, `create_change_request`, `submit_or_merge_change_request`, `get_usage_guide`) plus `search`, `describe_operation` and `invoke_operation`. Anything else in the REST API is reached by finding its operation id with `search`, inspecting it with `describe_operation`, and running it with `invoke_operation`. Operations can be public or irreversible (publishing a site, merging a change request), so confirm first.
 - `get_usage_guide` with topic `onboarding` is a cheap read-only call to confirm the connection works.
+
+## REST API
+
+- Base URL: `https://api.gitbook.com/v1`. The same operations as the MCP server, and a few it doesn't expose.
+- It requires a GitBook personal access token, created at https://app.gitbook.com/account/developer. See https://gitbook.com/docs/developers/gitbook-api/authentication.
+- **Never** write a token to a file, echo it back, or commit it.
 
 ## Published-docs MCP (read-only)
 

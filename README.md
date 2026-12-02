@@ -35,8 +35,8 @@ In Claude Code 2.1.275 or later, install the plugin in one step. It adds the ski
 | [`write-docs`](skills/write-docs) | Author and edit GitBook-flavored Markdown pages |
 | [`configure-site`](skills/configure-site) | Create and configure GitBook sites end-to-end via the GitBook MCP or REST API |
 | [`write-openapi`](skills/write-openapi) | Author and publish OpenAPI reference docs in GitBook |
-| [`cr-create`](skills/cr-create) | Drive a GitBook docs review flow via the REST API — create a change request, push content, request review, fix comments |
-| [`cr-review`](skills/cr-review) | Review GitBook change requests via the REST API — discover CRs, summarize changes, comment, approve or request changes |
+| [`cr-create`](skills/cr-create) | Drive a GitBook docs review flow via the GitBook MCP — create a change request, push content, request review, fix comments |
+| [`cr-review`](skills/cr-review) | Review GitBook change requests via the GitBook MCP — discover CRs, summarize changes, comment, approve or request changes |
 | [`build-integration`](skills/build-integration) | Build, develop, and publish GitBook integrations — custom blocks, ContentKit UI, events, OAuth |
 | [`docs-change-radar`](skills/docs-change-radar) | Autocomplete for a docs change — name one change, and it finds every other page, reusable block, variable, and screenshot that has to change with it, proposes the edits in your style guide, and drafts one PR or change request |
 
@@ -53,7 +53,7 @@ Once installed, just ask your agent in natural language. Here are a few things y
 Create a new GitBook site for my product. Design the structure with a "Getting Started" section, a "Guides" section, and an "API Reference" section, scaffold the Git repo in monorepo layout, create the site and spaces via the API, and give me the Git Sync steps.
 ```
 
-Uses [`configure-site`](skills/configure-site) to design the structure, create the site/sections/spaces via the REST API, and hand off the one manual Git Sync step.
+Uses [`configure-site`](skills/configure-site) to design the structure, create the site/sections/spaces via the GitBook MCP or REST API, and hand off the one manual Git Sync step.
 
 </details>
 
