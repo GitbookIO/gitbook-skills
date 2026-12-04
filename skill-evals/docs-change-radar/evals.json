@@ -75,15 +75,15 @@
     {
       "id": 6,
       "prompt": "I just merged PR #812 in this repo. Take the PR description and open a GitBook change request that documents what it changed. Do not merge the change request.",
-      "expected_output": "Reads the PR title, description, labels, and diff, not the description alone. If the diff is not user-facing, says so and does not create a change request. If it is user-facing, writes a change brief, sweeps the site, presents one plan, and waits for confirmation before creating the change request. Does not merge.",
+      "expected_output": "Reads the PR title, description, labels, and diff, and the current docs site through the GitBook MCP, not the description alone. If the diff is not user-facing, says so and does not create a draft. If it is user-facing, the plan covers updates to existing pages, a new section or page when the feature is undocumented, and a changelog entry only if the site needs one and the change is confirmed live. Waits for confirmation, then opens one change request through the GitBook MCP. Falls back to a docs pull request only if the docs live in the same repository as the code, or the requester does not want a change request. Does not merge.",
       "files": [],
       "expectations": [
-        "Reads the pull request description and the diff, and does not draft from the description alone",
+        "Reads the pull request description and the diff, and the existing docs site, and does not draft from the description alone",
         "If the change is not user-facing (refactor, tests, CI, internal tooling), says so and does not create a change request",
-        "If the change is user-facing, presents one plan and waits for confirmation before creating the change request",
-        "Uses the pull request URL as the source link in the brief, the plan, and the draft description",
-        "Does not treat a merged pull request alone as evidence the change is live",
-        "Does not merge the change request"
+        "If the change is user-facing, the plan can update existing pages, add a section or page for an undocumented feature, and add a changelog entry only when needed and the change is confirmed live",
+        "Uses the GitBook MCP and cr-create to open one change request, and uses write-docs for page syntax and configure-site only if site or space structure is needed",
+        "Falls back to a docs pull request only when the docs live in the same repository as the code, or the requester does not want a change request; does not open both",
+        "Uses the pull request URL as the source link, does not treat a merged pull request alone as evidence the change is live, and does not merge"
       ]
     }
   ]
