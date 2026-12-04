@@ -70,7 +70,7 @@ A name on a ticket is not an account. Resolve each reviewer in the delivery tool
 A team that wants the publish check automatic can schedule a prompt like this with whatever the platform offers:
 
 ```
-Check every open docs draft created by docs-change-radar. Report each one that is approved
+Check every open docs draft created by document-code-change. Report each one that is approved
 with no open comments and ask before merging. For the rest, say who it is waiting on.
 ```
 

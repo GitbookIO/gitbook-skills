@@ -41,7 +41,7 @@ const SKILLS = [
   { dir: "cr-create", title: "Create & Manage Change Requests" },
   { dir: "cr-review", title: "Review Change Requests" },
   { dir: "build-integration", title: "Build an Integration" },
-  { dir: "docs-change-radar", title: "Docs Change Radar" },
+  { dir: "document-code-change", title: "Document a Code Change" },
 ];
 
 const UMBRELLA_DESCRIPTION =
