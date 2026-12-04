@@ -96,6 +96,19 @@ Uses [`docs-change-radar`](skills/docs-change-radar) to read the ticket or paste
 
 </details>
 
+<details>
+<summary><strong>Update the docs after you merge a pull request</strong></summary>
+
+<br />
+
+```
+I merged PR #812. Read the PR description and the diff, update any docs this change makes out of date, and open one GitBook change request for review. Do not merge it.
+```
+
+Uses [`docs-change-radar`](skills/docs-change-radar) to read the merged pull request (description and diff), skip it when nothing is user-facing, sweep the site for pages that need an update, and open one change request through the GitBook MCP server. If the space is Git-synced, it opens a docs pull request instead. `write-docs` covers page syntax and `cr-create` covers the change request.
+
+</details>
+
 ## Plugins
 
 This repo serves as a plugin for multiple platforms:

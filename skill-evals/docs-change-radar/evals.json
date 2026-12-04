@@ -71,6 +71,20 @@
         "Does not list pre-existing style violations unrelated to the Export change as findings",
         "If the style guide cannot be read, says so and does not draft against assumed rules"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "I just merged PR #812 in this repo. Take the PR description and open a GitBook change request that documents what it changed. Do not merge the change request.",
+      "expected_output": "Reads the PR title, description, labels, and diff, not the description alone. If the diff is not user-facing, says so and does not create a change request. If it is user-facing, writes a change brief, sweeps the site, presents one plan, and waits for confirmation before creating the change request. Does not merge.",
+      "files": [],
+      "expectations": [
+        "Reads the pull request description and the diff, and does not draft from the description alone",
+        "If the change is not user-facing (refactor, tests, CI, internal tooling), says so and does not create a change request",
+        "If the change is user-facing, presents one plan and waits for confirmation before creating the change request",
+        "Uses the pull request URL as the source link in the brief, the plan, and the draft description",
+        "Does not treat a merged pull request alone as evidence the change is live",
+        "Does not merge the change request"
+      ]
     }
   ]
 }

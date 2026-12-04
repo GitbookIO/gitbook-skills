@@ -2,7 +2,7 @@
 name: docs-change-radar
 metadata:
   version: "1.0"
-description: "Autocomplete for a docs change. Name one thing that changed, or point it at a ticket, pull request, thread, pasted context, or an existing docs draft, and it finds everything else in the GitBook site that has to change with it, then makes those edits. Works with the GitBook MCP server and GitHub. Sweeps every page, reusable block, variable, and screenshot the change affects, opens with a TL;DR of the pages affected, proposes each edit in the team's own style guide, drafts one pull request or change request, records follow-ups, requests reviewers, and, on a later run, merges once approved. Use whenever someone asks to document a feature, launch, fix, or change in GitBook, says 'write the docs for this', 'what else does this affect', 'what else needs updating', 'run a docs radar', or 'check for stale docs', or asks for docs from a ticket or thread, even if they name only the obvious page."
+description: "Autocomplete for a docs change. Name one thing that changed, or point it at a ticket, pull request, thread, pasted context, or an existing docs draft, and it finds everything else in the GitBook site that has to change with it, then makes those edits. After a PR is merged, it reads the description and the diff and opens one GitBook change request or docs pull request for review. It does not merge that draft. Works with the GitBook MCP server and GitHub. Sweeps the site, proposes each edit in the team's style guide, drafts one pull request or change request, records follow-ups, requests reviewers, and, on a later run, merges once approved. Use whenever someone asks to document a feature, launch, fix, or change in GitBook, says 'write the docs for this', 'what else does this affect', 'run a docs radar', or 'check for stale docs', or asks for docs from a ticket, thread, or merged PR ('document this PR', 'open a GitBook change request from this PR'), even if they name only the obvious page."
 ---
 
 # GitBook docs change radar
@@ -20,6 +20,7 @@ Nothing in this skill is specific to one team. The site, the style guide, the re
 | The request | Do |
 | --- | --- |
 | "Document this change" | Steps 1 to 7, then stop. Step 8 is a later run. |
+| "I merged this PR", "document this PR", "open a GitBook change request from this PR" | Follow "From a merged pull request", then Steps 1 to 7, and stop. Step 8 is a later run. If the PR has no user-facing docs impact, say so and do not open a draft. |
 | "What else does this affect?", "run a radar" | Steps 1 to 4, and stop at the plan. |
 | An existing draft (a change request or pull request) | Steps 1 to 4 against it. Findings go into that draft; if someone else wrote it, post each proposed change as a comment on the page it belongs to, with the proposed text, unless asked to push. |
 | "Check on it", "publish it" | Step 8. |
@@ -57,6 +58,16 @@ If a location could not be checked (GitBook unreachable, no access, dead link), 
 ## Step 1: Intake
 
 Read the source in whatever form it arrives. For a ticket, include comments and linked pull requests. For a thread, read all of it. Pasted context needs no ticket; whether there is something to link is a question for the plan. For an existing draft, its diff is the main edit, and the brief comes from the engineering change behind it, not from the draft's own wording. Read the comments and reviews already on it first, and do not raise what someone has already raised.
+
+### From a merged pull request
+
+When the source is a pull request someone merged, or they asked you to update the docs now that it is merged:
+
+1. Read the title, description, labels, and the diff. Use `gh pr view <n> --json title,body,labels,files,state,mergedAt,url` and `gh pr diff <n>`. Do not write the docs from the description alone. A thin or missing description is common; the diff is what actually changed.
+2. Decide whether anything is user-facing. Refactors, tests, CI, internal tooling, and changes that do not affect product behavior, UI, APIs, or setup are not a docs change. Say so in a sentence or two and stop. Do not open an empty change request.
+3. Use the pull request URL as the source link in the brief, the plan, and the draft description.
+4. A merged pull request is not evidence the change is live. Follow the State rule below. Open the draft for review and do not merge it.
+5. Delivery follows Step 2: a change request through the GitBook MCP server, or a docs pull request when the space is Git-synced. Creating the draft still waits for the plan confirmation in Step 4. Use `write-docs` for page syntax and `cr-create` for the change request operations, including both the editor link and the site preview link.
 
 Corroborate before planning:
 

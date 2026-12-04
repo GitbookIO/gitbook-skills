@@ -14,7 +14,7 @@ Call `get_usage_guide` with topic `editing` before your first content write in a
 
 | Step | Need | GitBook MCP | GitHub |
 | --- | --- | --- | --- |
-| 1 | Read a source pull request or issue | | `gh pr view <n> --json title,body,files,state,mergedAt,author`; `gh issue view <n> --comments` |
+| 1 | Read a source pull request or issue | | `gh pr view <n> --json title,body,labels,files,state,mergedAt,url,author`; `gh pr diff <n>`; `gh issue view <n> --comments` |
 | 1 | Read an existing change request | `getChangeRequestById`, `getChangeRequestChanges`, then `getPageInChangeRequestById` with `format=markdown` for each changed page | |
 | 2 | Find the site and its spaces | `list_sites`, `get_site_structure` | `gitbook-docs.yaml` in the repository |
 | 2 | Is the space Git-synced? | The site or space object's `gitSync` field | |
