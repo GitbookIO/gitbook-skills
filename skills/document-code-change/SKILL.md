@@ -1,13 +1,13 @@
 ---
-name: docs-change-radar
+name: document-code-change
 metadata:
   version: "1.0"
-description: "Autocomplete for a docs change. Name one thing that changed, or point it at a ticket, pull request, thread, pasted context, or an existing docs draft, and it finds everything else in the GitBook site that has to change with it, then makes those edits. After a PR is merged, it reads the PR and the docs site and opens one GitBook change request, or a docs PR if the docs live with the code. It does not merge that draft. Works with the GitBook MCP server and GitHub. Sweeps the site, proposes each edit in the team's style guide, drafts one pull request or change request, records follow-ups, requests reviewers, and, on a later run, merges once approved. Use whenever someone asks to document a feature, launch, fix, or change in GitBook, says 'write the docs for this', 'what else does this affect', 'run a docs radar', or 'check for stale docs', or asks for docs from a ticket, thread, or merged PR ('document this PR', 'open a GitBook change request from this PR'), even if they name only the obvious page."
+description: "Automatically document a change in your product's code. Point it at a ticket, pull request, thread, pasted context, or an existing docs draft, and it finds everything else in the GitBook site that has to change with it, then makes those edits. After a PR is merged, it reads the PR and the docs site and opens one GitBook change request, or a docs PR if the docs live with the code. It does not merge that draft. Works with the GitBook MCP server and GitHub. Sweeps the site, proposes each edit in the team's style guide, drafts one pull request or change request, records follow-ups, requests reviewers, and, on a later run, merges once approved. Use whenever someone asks to document a feature, launch, fix, or change in GitBook, says 'write the docs for this', 'what else does this affect', 'run a docs radar', or 'check for stale docs', or asks for docs from a ticket, thread, or merged PR ('document this PR', 'open a GitBook change request from this PR'), even if they name only the obvious page."
 ---
 
-# GitBook docs change radar
+# Document a change in your product's code
 
-Autocomplete for a docs change. Someone has one thing to change; this skill finds everything else on the GitBook site that has to change with it, and then makes those edits.
+Automatically document a change in your product's code. Someone has one thing to change; this skill finds everything else on the GitBook site that has to change with it, and then makes those edits.
 
 One product change is rarely one page of docs. Given a description of a change (the **source**) and a GitBook site, update the pages it obviously calls for, sweep the rest of the site for everything else it affects, and finish the job in the same pass.
 

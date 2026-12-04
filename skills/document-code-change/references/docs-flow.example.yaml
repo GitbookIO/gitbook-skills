@@ -1,4 +1,4 @@
-# docs-flow.yaml: optional per-repository settings for the docs-change-radar skill.
+# docs-flow.yaml: optional per-repository settings for the document-code-change skill.
 # Copy to the root of the docs repository and fill in. Every key is optional;
 # the skill asks for anything missing. Holds no secrets: tokens stay in the
 # environment or the connector.

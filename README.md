@@ -38,7 +38,7 @@ In Claude Code 2.1.275 or later, install the plugin in one step. It adds the ski
 | [`cr-create`](skills/cr-create) | Drive a GitBook docs review flow via the GitBook MCP — create a change request, push content, request review, fix comments |
 | [`cr-review`](skills/cr-review) | Review GitBook change requests via the GitBook MCP — discover CRs, summarize changes, comment, approve or request changes |
 | [`build-integration`](skills/build-integration) | Build, develop, and publish GitBook integrations — custom blocks, ContentKit UI, events, OAuth |
-| [`docs-change-radar`](skills/docs-change-radar) | Autocomplete for a docs change — name one change, and it finds every other page, reusable block, variable, and screenshot that has to change with it, proposes the edits in your style guide, and drafts one PR or change request |
+| [`document-code-change`](skills/document-code-change) | Automatically document a change in your product's code. Point it at a ticket, pull request, or notes, and it finds every other page that has to change with it, proposes the edits in your style guide, and opens one change request or pull request |
 
 ## Example prompts
 
@@ -92,7 +92,7 @@ Uses [`write-openapi`](skills/write-openapi) to generate API reference pages, co
 Write the docs for ENG-482 (or: for the change described below). Update the obvious pages, then check the rest of the site for anything else this change makes out of date, and open one draft for review.
 ```
 
-Uses [`docs-change-radar`](skills/docs-change-radar) to read the ticket or pasted context, sweep every page, reusable block, variable, and screenshot for what the change affects, draft a single pull request or change request, and file follow-up tickets for the rest.
+Uses [`document-code-change`](skills/document-code-change) to read the ticket or pasted context, sweep every page, reusable block, variable, and screenshot for what the change affects, draft a single pull request or change request, and file follow-up tickets for the rest.
 
 </details>
 
@@ -105,7 +105,7 @@ Uses [`docs-change-radar`](skills/docs-change-radar) to read the ticket or paste
 I merged PR #812. Read the PR description and the diff, update any docs this change makes out of date, and open one GitBook change request for review. Do not merge it.
 ```
 
-Uses [`docs-change-radar`](skills/docs-change-radar) to read the merged pull request (description and diff) and the existing docs site, skip it when nothing is user-facing, and open one change request through the GitBook MCP server. That change request can update existing pages, add a section or page for something the site does not document yet, and add a changelog entry when the site needs one. It falls back to a docs pull request when the docs live in the same repository as the code, or when you do not want a change request. `write-docs` covers page syntax, `cr-create` covers the change request, and `configure-site` covers site or space structure when a new page needs a place.
+Uses [`document-code-change`](skills/document-code-change) to read the merged pull request (description and diff) and the existing docs site, skip it when nothing is user-facing, and open one change request through the GitBook MCP server. That change request can update existing pages, add a section or page for something the site does not document yet, and add a changelog entry when the site needs one. It falls back to a docs pull request when the docs live in the same repository as the code, or when you do not want a change request. `write-docs` covers page syntax, `cr-create` covers the change request, and `configure-site` covers site or space structure when a new page needs a place.
 
 </details>
 
