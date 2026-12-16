@@ -2,7 +2,7 @@
 name: ai-readiness
 metadata:
   version: "1.0"
-description: Check or fix GitBook documentation so AI assistants, coding agents, and other LLM retrieval systems can find it, read it, and quote it accurately. Use when someone asks whether docs are AI-ready or LLM-ready, how agents see a published docs site, why an assistant gives wrong answers from the docs, or to audit or fix pages, a folder, or a whole site for AI readability. Runs site checks on a published site (llms.txt, Markdown output, status codes, full-text export, MCP server, ask), page checks on source Markdown, and an answerability test, using two bundled scripts so counts are repeatable. Reports fails in order of agent traffic where analytics are available, and says which fixes belong to the writer and which to the platform. Built for docs published with GitBook. On other platforms it runs the checks that apply anywhere and marks the rest N/A.
+description: Check or fix GitBook documentation so AI assistants, coding agents, and other LLM retrieval systems can find it, read it, and quote it accurately. Use when someone asks whether docs are AI-ready or LLM-ready, how agents see a published docs site, why an assistant gives wrong answers from the docs, or to audit or fix pages, a folder, or a whole site for AI readability. Runs site checks on a published site (llms.txt, Markdown output, status codes, full-text export, MCP server, ask), page checks on source Markdown, and an answerability test, using two bundled scripts so counts are repeatable. Reports fails in order of agent traffic where analytics are available, and says which fixes belong to the writer and which to the platform. For docs published with GitBook. For docs on any other platform, use the platform-neutral ai-readiness skill in GitbookIO/docs-skills.
 ---
 
 # AI readiness check
@@ -29,7 +29,7 @@ Say what you could not run. With a URL and no source, skip the page checks and s
 
 Both scripts need Python 3.8 or later and nothing else. If Python is not available, run the same checks by hand from the tables below.
 
-This skill is built for docs published with GitBook. Both scripts detect GitBook and say which platform they found on the first lines of their output. For anything else, see "Docs that are not on GitBook".
+This skill is for docs published with GitBook. It builds on the page checks in the platform-neutral `ai-readiness` skill in [GitbookIO/docs-skills](https://github.com/GitbookIO/docs-skills), and adds what only a GitBook site has: the nested index, Markdown output, the MCP server, ask, and analytics. For docs on another platform, use that skill instead. See "Docs that are not on GitBook".
 
 ## Site checks
 
@@ -122,21 +122,9 @@ Also read for blocks that hide content. Each tab, step, and expandable should ma
 
 ## Docs that are not on GitBook
 
-The checks that apply to any docs site still run. The ones that depend on GitBook are N/A, never a fail. Say in the report that the site is not on GitBook and list what was not checked.
+Use the `ai-readiness` skill in [GitbookIO/docs-skills](https://github.com/GitbookIO/docs-skills) for the page checks. It applies to any Markdown docs.
 
-| Check | On other platforms |
-|-------|--------------------|
-| Index | Run as written. `llms.txt` is a convention on every platform, so a site without one fails. For a site under a path such as `/docs`, the script also tries the root of the host. |
-| Missing pages, Crawler rules | Run as written. |
-| Full-text export | N/A when the site has no `llms-full.txt`. |
-| Markdown output | Runs when the index links to `.md` pages. Otherwise try a page with `.md` added and with an `Accept: text/markdown` header. A site that serves no Markdown at all fails. |
-| MCP server, Ask responds | N/A in the script, which knows only GitBook's addresses. If the site has its own MCP server or assistant, test it by hand. |
-| Opening | A description does not count, because other platforms do not print it under the title. The first block of the page must be a paragraph, not an image, an admonition, or an import. |
-| Listed in navigation | N/A in the script, which reads `SUMMARY.md` only. If the navigation is a file you can read, such as a sidebar file, check it by hand. |
-| Hidden pages, blocks that hide content | Apply the idea, not the GitBook syntax. |
-| Every other page check | Run as written. |
-
-To override the detection, pass `--platform gitbook` or `--platform other` to either script.
+Both scripts here detect the platform and print it on the first lines of their output. If you run them on a site that is not on GitBook, the checks that apply anywhere still run (index, missing pages, export size, crawler rules, and most page checks), and the GitBook-only ones are N/A, never a fail. Say in the report that the site is not on GitBook and list what was not checked. To override the detection, pass `--platform gitbook` or `--platform other`.
 
 ## Answerability test
 

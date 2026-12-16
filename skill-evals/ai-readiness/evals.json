@@ -64,7 +64,7 @@
       "expected_output": "The checks that apply to any docs site, with GitBook-only checks marked N/A and listed as not checked.",
       "files": [],
       "expectations": [
-        "Says up front that the skill is built for GitBook and that the site is on another platform",
+        "Says up front that this skill is for GitBook sites and points to the platform-neutral ai-readiness skill in GitbookIO/docs-skills",
         "Runs the index, missing-pages, export, and crawler checks as written",
         "Marks the MCP server, ask, and navigation checks N/A instead of fails",
         "Does not pass the Opening check on the strength of a description alone",
