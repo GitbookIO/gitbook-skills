@@ -3,10 +3,10 @@
 
 Requests the agent-facing surfaces of one published docs site and prints what
 each returned. Python 3.8+, standard library only. It sends requests to the
-site you name and nowhere else, without credentials, the way an outside agent
-would.
+site you name, plus robots.txt at the root of the same host, and nowhere else.
+It sends no credentials, the way an outside agent would.
 
-    python3 site_checks.py <site-url> [--links FILE] [--ask QUESTION] [--samples N]
+    python3 site_checks.py <site-url> [--links FILE] [--ask QUESTION] [--page PATH]... [--samples N]
 
 --links takes the JSON written by page_checks.py --json and requests every
 same-site absolute link found in the source.
@@ -60,6 +60,10 @@ def check_index(site):
     status, _, body = fetch(site + "/llms.txt")
     if status != 200:
         print("FAIL  %s/llms.txt returned %s" % (site, status))
+        parts = urllib.parse.urlsplit(site)
+        if parts.path.strip("/"):
+            root = "%s://%s/llms.txt" % (parts.scheme, parts.netloc)
+            print("      %s returned %s" % (root, fetch(root)[0]))
         return []
     files = {site + "/llms.txt": body}
     queue = [body]
@@ -91,9 +95,10 @@ def check_index(site):
     return list(pages)
 
 
-def check_markdown(site, pages, samples):
+def check_markdown(site, pages, samples, named):
     print("\n== Markdown output")
-    picked = [url for url in pages if url.endswith(".md")][:samples]
+    named = [site + "/" + path.strip("/") + ("" if path.endswith(".md") else ".md") for path in named]
+    picked = named or [url for url in pages if url.endswith(".md")][:samples]
     if not picked:
         print("N/A   no .md page URLs in the index. If the site serves Markdown another way, fetch pages by hand.")
         return
@@ -103,11 +108,16 @@ def check_markdown(site, pages, samples):
             print("%s  %s  returned HTML, not Markdown" % (status, url[len(site):]))
             continue
         tags = collections.Counter(
-            tag.lower() for tag in re.findall(r"<(table|button|select|option|div|span|iframe|i)\b", body)
+            tag.lower() for tag in re.findall(r"<(table|button|select|option|div|span|iframe|i|details|picture)\b", body)
         )
         detail = ", ".join("%s x%d" % item for item in tags.most_common()) or "no raw HTML"
+        hidden_values = len(re.findall(r"<option[^>]*\blabel=", body))
+        if hidden_values:
+            detail += "  (%d value(s) only inside <option> attributes)" % hidden_values
         print("%s  %s  %s" % (status, url[len(site):], detail))
-    print("      These are the first pages in the index. Also fetch the most-read pages.")
+    if not named:
+        print("      These are the first pages in the index. Pass --page for the pages that matter most.")
+    print("      Raw HTML is a fail when it holds content: values in attributes, or a data table. Layout alone is a note.")
 
 
 def check_missing(site):
@@ -116,9 +126,11 @@ def check_missing(site):
     html_status, _, _ = fetch(site + path)
     md_status, _, md_body = fetch(site + path + ".md")
     soft = md_status == 200 and bool(NOT_FOUND.match(md_body))
+    accept_status, _, _ = fetch(site + path, headers={"Accept": "text/markdown"})
     print("%s  HTML  %s" % (html_status, path))
+    print("%s  HTML address with Accept: text/markdown" % accept_status)
     print("%s  .md   %s%s" % (md_status, path + ".md", "  (200 with a not-found body)" if soft else ""))
-    print(("PASS" if html_status == 404 and md_status == 404 else "FAIL") + "  a missing page returns 404 in every format")
+    print(("PASS" if html_status == md_status == accept_status == 404 else "FAIL") + "  a missing page returns 404 in every format")
 
 
 def check_export(site):
@@ -225,7 +237,11 @@ def check_robots(site):
     for url in urls:
         status, headers, body = fetch(url)
         if status in (301, 302, 307, 308) and headers.get("Location"):
-            url = urllib.parse.urljoin(url, headers["Location"])
+            target = urllib.parse.urljoin(url, headers["Location"])
+            if urllib.parse.urlsplit(target).netloc != parts.netloc:
+                print("%s  %s redirects to another host (%s). Not followed." % (status, url, target))
+                continue
+            url = target
             status, _, body = fetch(url)
         if status != 200:
             print("%s  %s" % (status, url))
@@ -267,6 +283,8 @@ def main():
     parser.add_argument("--links", metavar="FILE", help="JSON from page_checks.py --json")
     parser.add_argument("--ask", metavar="QUESTION", default="What is this documentation about?",
                         help="question for the ask check")
+    parser.add_argument("--page", action="append", default=[], metavar="PATH",
+                        help="page path to fetch as Markdown (repeatable), e.g. publish/custom-domain")
     parser.add_argument("--samples", type=int, default=5, help="pages to fetch as Markdown (default 5)")
     parser.add_argument("--platform", choices=("auto", "gitbook", "other"), default="auto",
                         help="auto (default) detects a GitBook site; other marks GitBook-only surfaces N/A")
@@ -292,7 +310,7 @@ def main():
     print("Platform: %s" % ("GitBook" if gitbook else
           "not GitBook. Checks for GitBook-only surfaces are N/A, not fails."))
     pages = check_index(site)
-    check_markdown(site, pages, args.samples)
+    check_markdown(site, pages, args.samples, args.page)
     check_missing(site)
     check_export(site)
     tools = check_mcp(site, gitbook)

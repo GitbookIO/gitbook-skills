@@ -33,14 +33,14 @@
     },
     {
       "id": 3,
-      "prompt": "Check this page for AI readability and fix what fails: docs/publish/custom-domain.md",
+      "prompt": "Check this page for AI readability and fix what fails: docs/publish/site-redirects.md",
       "expected_output": "One table for the page with each check, pass or fail, and the offending line, followed by edits to the failing items only.",
       "files": [],
       "expectations": [
         "Reads the page and reports each check with pass or fail and the offending line",
         "Edits only the failing items and leaves passing text alone",
         "Derives any new description from the page body instead of inventing facts",
-        "Views an image before writing alt text for it",
+        "Views each image before writing alt text for it, or leaves the alt text and says the image could not be viewed",
         "Does not rewrite voice or add marketing language"
       ]
     },
@@ -50,11 +50,12 @@
       "expected_output": "An answerability test on the pages about plan limits, with each failing answer traced to a cause in the source.",
       "files": [],
       "expectations": [
-        "Writes questions in a reader's words and asks them through the site",
+        "Starts from reader-worded questions on the topic and asks them through the site",
         "Passes an answer only if it is correct and cites the right page",
         "Traces each fail to a cause: a missing fact, a fact stated only in an image, or two pages that disagree",
         "Falls back to the MCP search tool and says answers were not tested if the ask surfaces return errors",
-        "Reports an ask outage first if one is found"
+        "Reports an ask outage first if one is found",
+        "Quotes both lines when two pages disagree and asks which is right instead of picking one"
       ]
     },
     {

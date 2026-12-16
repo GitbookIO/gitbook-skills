@@ -42,13 +42,14 @@ PRONOUN = re.compile(
     r"tutorial|document|option|block|integration|skill|reference|table|example|step|endpoint|"
     r"method|quickstart)\b)"
 )
-NON_PARAGRAPH = ("#", "<figure", "![", "<img", "<table", "<div", "{% hint", "{% embed", "> ")
+NON_PARAGRAPH = ("#", "<figure", "![", "<img", "<table", "<div", "{% hint", "{% embed", "> ", ":::", "import ", "<Tabs")
+STOPWORDS = set("a an the and or of for to in on with your you our my how what is are from by at as it its this that into".split())
 CHECKS = [
     "Description", "Opening", "Body content", "Alt text", "Link text", "Empty sections",
     "Complete tables", "Broken links", "Listed in navigation", "Searchable title",
 ]
 NOTES = [
-    "Short description", "Long description", "Generic headings", "Pronoun openers",
+    "Thin description", "Short description", "Long description", "Generic headings", "Pronoun openers",
     "Long sections", "Same-site absolute links", "Hidden pages",
 ]
 
@@ -67,6 +68,15 @@ def description_of(frontmatter):
         return None
     value = re.sub(r"^[>|][-+]?\s*", "", match.group(1).strip())
     return " ".join(value.split()).strip("'\"") or None
+
+
+def extra_words(description, title):
+    """Words the description adds beyond the title, ignoring filler words."""
+    def tokens(text):
+        return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS]
+    in_title = set(tokens(title))
+    stems = {w.rstrip("s") for w in in_title}
+    return [w for w in tokens(description) if w not in in_title and w.rstrip("s") not in stems]
 
 
 def count_words(text):
@@ -127,6 +137,7 @@ def main():
     findings = collections.defaultdict(list)          # check or note -> [(page, detail)]
     counts = collections.defaultdict(collections.Counter)  # space -> check -> pages
     same_site_links = set()
+    excluded = [0]
 
     for space in spaces:
         label = os.path.relpath(space, root)
@@ -143,6 +154,7 @@ def main():
         for path in pages_in(space, spaces):
             page = os.path.relpath(path, root)
             if any(fnmatch.fnmatch(page, glob) for glob in args.exclude):
+                excluded[0] += 1
                 continue
             counts[label]["(pages)"] += 1
             seen = set()
@@ -155,9 +167,13 @@ def main():
 
             text = open(path, encoding="utf-8", errors="replace").read()
             frontmatter, body = split_frontmatter(text)
-            prose = re.sub(r"```.*?```", "", body, flags=re.S)
+            prose = re.sub(r"```.*?```", "\n⟦code⟧\n", body, flags=re.S)
+            has_code = "⟦code⟧" in prose
             title_match = re.search(r"^# (.+)$", prose, re.M)
             title = title_match.group(1).strip() if title_match else ""
+            if not title:
+                fm_title = re.search(r"^title:[ \t]*(.+)$", frontmatter, re.M)
+                title = fm_title.group(1).strip().strip("'\"") if fm_title else ""
             after_title = prose[title_match.end():] if title_match else prose
 
             if re.search(r"^hidden:\s*true", frontmatter, re.M):
@@ -171,6 +187,8 @@ def main():
                 record("Description", "repeats the title")
             elif re.search(r"\b(mock page|lorem ipsum|todo|tbd|placeholder)\b", description, re.I):
                 record("Description", "placeholder: " + description[:60])
+            elif len(extra_words(description, title)) < 3:
+                record("Thin description", description)
             elif len(description) < 50:
                 record("Short description", description)
             elif len(description) > 160:
@@ -186,7 +204,8 @@ def main():
             # Body content
             words = count_words(re.sub(r"^#+ .*$", "", after_title, flags=re.M))
             generated = re.search(r'data-view="cards"|\{% (openapi|openapi-operation|content-ref|embed|include)\b', body)
-            if words < 30 and not generated:
+            has_table = bool(re.search(r"^\|.*\|[ \t]*$", prose, re.M)) or "<table" in body
+            if words < 30 and not generated and not has_code and not has_table:
                 record("Body content", "%d words" % words)
 
             # Headings and sections
@@ -225,8 +244,11 @@ def main():
             # Alt text
             missing_alt = len(re.findall(r"!\[\]\(", prose))
             missing_alt += len(re.findall(r'<img(?![^>]*\balt="[^"]+")[^>]*>', prose))
+            uncaptioned = len(re.findall(r"!\[\]\(", prose)) + len(re.findall(
+                r'<figure>\s*<img(?![^>]*\balt="[^"]+")[^>]*>\s*(?:<figcaption>\s*(?:<p>\s*</p>)?\s*</figcaption>)?\s*</figure>', prose))
             if missing_alt:
-                record("Alt text", "%d image(s) without alt text" % missing_alt)
+                record("Alt text", "%d image(s) without alt text, %d of them with no caption either"
+                       % (missing_alt, min(uncaptioned, missing_alt)))
 
             # Links
             linkable = re.sub(r"`[^`\n]*`", "", prose)  # paths in inline code are examples
@@ -244,6 +266,14 @@ def main():
                     os.path.normpath(os.path.join(os.path.dirname(path), bare))
                 ):
                     record("Broken links", target[:90])
+
+            # Images that point at a file that is not there
+            for image in re.findall(r"!\[[^\]]*\]\(<?([^)>\s]+)", linkable) + re.findall(r'<img[^>]*\bsrc="([^"]+)"', linkable):
+                bare = urllib.parse.unquote(image.split("#")[0].split("?")[0])
+                if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:|/|\{", image) or not bare:
+                    continue
+                if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(path), bare))):
+                    record("Broken links", "missing image: " + image[:80])
 
             # Navigation
             if listed is not None and os.path.normpath(os.path.relpath(path, space)) not in listed:
@@ -265,6 +295,9 @@ def main():
         print("%-26s%s%8d" % (name, cells, total))
 
     print("%d pages in %d space(s) under %s" % (total_pages, len(labels), root))
+    if excluded[0]:
+        print("Left out: %d page(s) matching %s" % (excluded[0], ", ".join(args.exclude)))
+    print("Each number is a count of pages, not of findings. The JSON file lists every finding.")
     print("Source: %s\n" % ("GitBook" if gitbook else
           "not GitBook. A description does not count as the opening, and navigation is not checked."))
     print("%-26s%s%8s" % ("Pages failing", "".join("%*s" % (width, label[-(width - 2):]) for label in labels), "total"))

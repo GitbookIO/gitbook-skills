@@ -23,6 +23,9 @@ Documentation is AI-ready when three things hold:
 | A folder, space, or repository | Page checks with `scripts/page_checks.py`. |
 | A published site URL | Site checks with `scripts/site_checks.py`, then the answerability test. |
 | Source and a published URL | Everything. Start with the site checks: they find the largest problems. |
+| "The assistant gives wrong answers about X" | The answerability test, starting from the questions. See "Diagnose wrong answers". |
+
+Say what you could not run. With a URL and no source, skip the page checks and say so. With a folder and no URL, skip the site checks, say so, and ask for the URL.
 
 Both scripts need Python 3.8 or later and nothing else. If Python is not available, run the same checks by hand from the tables below.
 
@@ -36,14 +39,14 @@ Run these when you have the URL of a published site:
 python3 scripts/site_checks.py https://docs.example.com --ask "A question the docs should answer"
 ```
 
-The script sends requests to that site only, without credentials, the way an outside agent would. It prints what each surface returned.
+The script sends requests to that site, and to `robots.txt` at the root of the same host, without credentials, the way an outside agent would. It prints what each surface returned. Add `--page <path>` for each page you want fetched as Markdown; without it, the script takes the first few pages in the index.
 
 | Check | What passes | What to look for |
 |-------|-------------|------------------|
 | Index | `llms.txt` exists and every page entry has a description. | The index can be nested: on GitBook, `llms.txt` links to one `llms.txt` per section. Count entries across all of them, once per page. |
-| Markdown output | The Markdown served for a page is clean. | Raw HTML such as `<table>`, `<select>`, or `<button>`, and blocks that lose their content. Check the most-read pages, not only the first few in the index. |
-| Missing pages | A missing page returns a 404 in every format. | A 200 with a "not found" body fails: an agent reads the status and believes the page exists. |
-| Redirects | Moved pages redirect in every format. | Take old URLs from analytics or the redirect list. Request each as HTML and with `.md`. |
+| Markdown output | The Markdown served for a page keeps its content as text. | Raw HTML is a fail when it holds content: values inside tag attributes, or a data table. Layout HTML alone is a note. Check the pages that matter most, not only the first few in the index. |
+| Missing pages | A missing page returns a 404 in every format. | The script tests the HTML address, the `.md` address, and the HTML address with `Accept: text/markdown`. A 200 with a "not found" body fails: an agent reads the status and believes the page exists. |
+| Redirects | Moved pages redirect in every format. | Take old URLs from analytics or the redirect list. Request each as HTML and with `.md`. With neither source, report it as not tested. |
 | Full-text export | Every part of `llms-full.txt` is under about 1 MB. | Larger parts exceed most context windows. |
 | MCP server | The server responds and lists its tools. | On GitBook, the server is at `<site>/~gitbook/mcp`. |
 | Ask responds | Each way of asking the site a question returns an answer. | The ask URL that `llms.txt` advertises and the MCP ask tool can fail separately. Test both, and test them before the answerability test. |
@@ -53,7 +56,8 @@ Notes on site checks:
 
 - **Generated reference pages.** Index entries for pages generated from an OpenAPI specification often have no description. Report them apart from written pages, because no page edit fixes them.
 - **Who fixes it.** Status codes, export size, Markdown rendering of blocks, and the ask surfaces belong to the platform. Descriptions, redirects for moved pages, and crawler rules belong to the docs owner. Say which in the report.
-- **Signed-in results differ.** If someone cannot reproduce a fail, check whether they are testing while signed in.
+- **Signed-in results differ.** These checks run without credentials. A reader using the assistant on the site may get an answer when an outside agent gets an error, so say which one you tested. If someone cannot reproduce a fail, check whether they are testing while signed in.
+- **Search output can differ from the page.** The text the MCP search tool returns for a page is not always the Markdown the page serves. Values held in card columns can be missing from search results even when they are in the `.md`. When an answer is wrong, compare the search result text with the source.
 
 ## Page checks
 
@@ -71,19 +75,27 @@ A fail on one of these costs an agent an answer.
 
 | Check | What passes | Why it matters |
 |-------|-------------|----------------|
-| Description | Frontmatter has a `description` that states what the page covers. It is not empty, not a placeholder, and not a repeat of the title. | Agents see the description in `llms.txt` and in search results before they decide to fetch the page. |
+| Description | Frontmatter has a `description` that states what the page covers. It is not empty, not a placeholder, and not the title again with a few words added. | Agents see the description in `llms.txt` and in search results before they decide to fetch the page. |
 | Opening | The Markdown an agent receives starts with a sentence that says what the page covers. GitBook prints the description under the title, so a page with a description passes. Without one, a page that opens with an image, a hint, or a heading fails. | The opening chunk is the one most often retrieved. |
-| Body content | The page has body content. A page with only a title, or under about 30 words, fails unless it holds cards, an API reference block, or an include. | Stub pages appear in the index, and an agent that fetches one gets nothing. |
+| Body content | The page has body content. A page with only a title, or under about 30 words, fails unless it holds a code sample, a table, cards, an API reference block, or an include. | Stub pages appear in the index, and an agent that fetches one gets nothing. |
 | Values as text | Technical values (field names, paths, limits, defaults) appear in prose or tables as literal text, not only in images. | Images are invisible to most retrieval. |
 | Alt text | Every image has alt text that says what the image shows. Decorative images are the only exception. | Alt text is the only part of an image an agent can read. |
-| Link text | Link text names the destination. "Here", "below", or "learn more" fails. | An agent cannot follow "below", and link text is how it decides what to fetch next. |
-| Empty sections | No heading is immediately followed by another heading of the same or a higher level. | Empty sections produce empty chunks. |
+| Link text | Link text names the destination. "Here", "below", or "learn more" fails. So does a pointer with no link at all, such as "see our page about DNS". | An agent cannot follow "below", and link text is how it decides what to fetch next. |
+| Empty sections | No heading is immediately followed by another heading of the same or a higher level. A heading followed by a code block is not empty. | Empty sections produce empty chunks. |
 | Complete tables | Data tables have a header row and no empty cells; a cell that would be empty says "None". Layout tables such as GitBook cards are skipped. | Agents read tables row by row and drop rows with gaps. |
-| Broken links | Relative links resolve to a file, and absolute links to the same site return the page without a redirect. | Agents follow links literally. A link to a retired path costs a redirect or a dead end. |
+| Broken links | Relative links and image paths resolve to a file, and absolute links to the same site return the page without a redirect. | Agents follow links literally. A link to a retired path costs a redirect or a dead end. |
 | Listed in navigation | Every page is listed in `SUMMARY.md`. N/A when there is no `SUMMARY.md`. | Unlisted pages are not published. |
 | Searchable title | The page title names the feature or task with the words readers search for. "Overview" or "Configuration" alone fails. | Keyword search ranks title matches first, and agents often search with one or two words. |
 
-"Values as text" is not scripted. Read the pages that have images and no nearby table or list.
+"Values as text" is not scripted. To shortlist pages, start with the ones the script lists under "Alt text" as having images with no caption either, and with pages where a badge or icon image carries a fact, such as which plan a feature needs.
+
+When reading a page:
+
+- **Example content passes.** A page that documents tables or headings may show an empty cell or a bare heading on purpose.
+- **Images with a caption.** An image with empty alt text and a real caption still fails "Alt text", but fix images with neither first.
+- **GitBook mentions pass "Link text".** A page mention shows a slug in the source and the page title when published.
+- **Hidden pages count.** A hidden page is still served to agents, so its fails are real fails.
+- **The script counts pages, not findings.** Report the page counts from its table. The JSON file lists every finding.
 
 ### Notes
 
@@ -91,7 +103,8 @@ The script also lists these. Each is a prompt to read, not a fail. Report a coun
 
 | Note | When it is a real problem |
 |------|---------------------------|
-| Short or long description | Under 50 characters is fine when the description is specific. Over 160 may be cut short in an index. |
+| Thin description | The description adds fewer than three words to the title. Read it: if an agent learns nothing beyond the title, it fails "Description". |
+| Short or long description | Under 50 characters is fine when the description names what the page covers. Over 160 may be cut short in an index. |
 | Generic headings | "Overview" or "Details" as a heading says nothing once cut from the page. Standard section names such as "FAQ", "Troubleshooting", and "Prerequisites" are fine, and search tools that return the page title with each section make this matter less. |
 | Pronoun openers | A section whose first sentence opens with "It" or "This" and whose noun is in an earlier section. Most matches are false positives. |
 | Long sections | Over about 300 words of prose under one heading is more likely to be split mid-thought. |
@@ -113,11 +126,13 @@ The checks that apply to any docs site still run. The ones that depend on GitBoo
 
 | Check | On other platforms |
 |-------|--------------------|
-| Index, Missing pages, Full-text export, Crawler rules | Run as written. |
-| Markdown output | Runs when the index links to `.md` pages. Otherwise find out how the site serves Markdown and fetch pages by hand. |
+| Index | Run as written. `llms.txt` is a convention on every platform, so a site without one fails. For a site under a path such as `/docs`, the script also tries the root of the host. |
+| Missing pages, Crawler rules | Run as written. |
+| Full-text export | N/A when the site has no `llms-full.txt`. |
+| Markdown output | Runs when the index links to `.md` pages. Otherwise try a page with `.md` added and with an `Accept: text/markdown` header. A site that serves no Markdown at all fails. |
 | MCP server, Ask responds | N/A in the script, which knows only GitBook's addresses. If the site has its own MCP server or assistant, test it by hand. |
-| Opening | A description does not count, because other platforms do not print it under the title. The first block of the page must be a paragraph. |
-| Listed in navigation | N/A. The script reads `SUMMARY.md` only. |
+| Opening | A description does not count, because other platforms do not print it under the title. The first block of the page must be a paragraph, not an image, an admonition, or an import. |
+| Listed in navigation | N/A in the script, which reads `SUMMARY.md` only. If the navigation is a file you can read, such as a sidebar file, check it by hand. |
 | Hidden pages, blocks that hide content | Apply the idea, not the GitBook syntax. |
 | Every other page check | Run as written. |
 
@@ -132,9 +147,24 @@ Page checks show whether a page is well formed. This test shows whether an agent
 - Ask each question through the site: the ask URL in `llms.txt`, or the MCP server's ask tool.
 - Pass if the answer is correct and cites the page. Fail if the answer is wrong, hedged, or cites a different page.
 
-If "Ask responds" failed, do not skip this test. Report the outage first, because it outranks everything else in the report. Then run a weaker version with the MCP search tool: pass if the page is in the top three results for the question. Say in the report that the answers themselves were not tested.
+If "Ask responds" failed, do not skip this test. Report the outage first, and say that it was tested without credentials. Then run a weaker version with the MCP search tool, which `tools/list` names (on GitBook, `searchDocumentation` with a `query`). Pass if the page, or a child page of it, is among the first three distinct pages returned. Say in the report that the answers themselves were not tested.
+
+With no ask surface and no search tool, the test cannot run. Say so, and list the questions the source cannot answer as written.
+
+Without analytics and without pages named by the writer, pick the pages for the main tasks the docs cover, and say that you chose them.
 
 A fail here outranks every page check. Trace it to its cause: a missing fact, a fact stated only in an image, or two pages that disagree.
+
+## Diagnose wrong answers
+
+When the request is a symptom, such as wrong answers about plan limits, start from the questions, not from a page.
+
+- Write five to ten questions on the topic in a reader's words, and ask each through the site.
+- For each wrong or missing answer, find where the fact lives in the source. Search the source for the values and names involved, such as prices, limits, and plan names.
+- Sort each fail into a cause: the fact is missing, the fact is only in an image or a tag attribute, two pages disagree, a hidden or outdated page is still served, or the fact is on a site the assistant does not read.
+- For pages that disagree, quote both lines and ask which is right. Do not pick one.
+
+Report only what bears on the topic. Skip the site-wide count tables.
 
 ## Order the work by agent traffic
 
@@ -145,11 +175,11 @@ If you can reach the site's analytics, use them before you report. On GitBook, t
 - **Questions that went unanswered.** Assistant questions that were not answered, or only partially.
 - **Old URLs still requested.** Paths that get requests but no longer match a page. These are the URLs to test under "Redirects".
 
-Report fails on the most-read pages first. Unanswered questions are content gaps: list them even when no existing page fails a check. Without analytics, say so and use the order under "How to report".
+Report fails on the most-read pages first. Unanswered questions are content gaps: list them even when no existing page fails a check. Without analytics, say so. Rank pages by how many checks they fail, counting Description and Body content first.
 
 ## How to report
 
-For one to ten pages, produce one table per page with the check name, pass or fail, and the offending line for each fail.
+For one to ten pages, produce one table per page with the check name, pass or fail, and the offending line for each fail. If you also ran site checks, put them first.
 
 For more than ten pages, lead with a summary:
 
