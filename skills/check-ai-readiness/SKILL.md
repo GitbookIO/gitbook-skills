@@ -20,14 +20,24 @@ Documentation is AI-ready when three things hold:
 | Request | Run |
 |---------|-----|
 | One page or a few pages | Page checks, by reading. |
-| A folder, space, or repository | Page checks with `scripts/page_checks.py`. |
-| A published site URL | Site checks with `scripts/site_checks.py`, then the answerability test. |
+| A folder, space, or repository | Page checks with the [page checks script (`page_checks.py`)](https://github.com/GitbookIO/gitbook-skills/blob/main/skills/check-ai-readiness/scripts/page_checks.py). |
+| A published site URL | Site checks with the [site checks script (`site_checks.py`)](https://github.com/GitbookIO/gitbook-skills/blob/main/skills/check-ai-readiness/scripts/site_checks.py), then the answerability test. |
 | Source and a published URL | Everything. Start with the site checks: they find the largest problems. |
 | "The assistant gives wrong answers about X" | The answerability test, starting from the questions. See "Diagnose wrong answers". |
 
 Say what you could not run. With a URL and no source, skip the page checks and say so. With a folder and no URL, skip the site checks, say so, and ask for the URL.
 
 Both scripts need Python 3.8 or later and nothing else. If Python is not available, run the same checks by hand from the tables below.
+
+The commands in this skill run from the skill's folder, where the scripts sit in `scripts/`. If you installed the skill, they are already there. If you are reading this page on its own, download them first:
+
+```bash
+mkdir -p scripts
+curl -fsSL -o scripts/page_checks.py https://raw.githubusercontent.com/GitbookIO/gitbook-skills/main/skills/check-ai-readiness/scripts/page_checks.py
+curl -fsSL -o scripts/site_checks.py https://raw.githubusercontent.com/GitbookIO/gitbook-skills/main/skills/check-ai-readiness/scripts/site_checks.py
+```
+
+The source for both is in the [check-ai-readiness scripts folder on GitHub](https://github.com/GitbookIO/gitbook-skills/tree/main/skills/check-ai-readiness/scripts).
 
 This skill is for docs published with GitBook. It builds on the page checks in the platform-neutral `ai-readiness` skill in [GitbookIO/docs-skills](https://github.com/GitbookIO/docs-skills), and adds what only a GitBook site has: the nested index, Markdown output, the MCP server, ask, and analytics. For docs on another platform, use that skill instead. See "Docs that are not on GitBook".
 
