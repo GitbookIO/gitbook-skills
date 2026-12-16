@@ -39,7 +39,7 @@ In Claude Code 2.1.275 or later, install the plugin in one step. It adds the ski
 | [`cr-review`](skills/cr-review) | Review GitBook change requests via the GitBook MCP — discover CRs, summarize changes, comment, approve or request changes |
 | [`build-integration`](skills/build-integration) | Build, develop, and publish GitBook integrations — custom blocks, ContentKit UI, events, OAuth |
 | [`document-code-change`](skills/document-code-change) | Automatically document a change in your product's code. Point it at a ticket, pull request, or notes, and it finds every other page that has to change with it, proposes the edits in your style guide, and opens one change request or pull request |
-| [`ai-readiness`](skills/ai-readiness) | Check or fix GitBook docs so AI assistants and agents can find, read, and quote them — site checks on a published site (llms.txt, Markdown output, status codes, MCP, ask), page checks on source Markdown, and an answerability test |
+| [`check-ai-readiness`](skills/check-ai-readiness) | Check or fix GitBook docs so AI assistants and agents can find, read, and quote them — site checks on a published site (llms.txt, Markdown output, status codes, MCP, ask), page checks on source Markdown, and an answerability test |
 
 ## Example prompts
 
@@ -106,7 +106,7 @@ Uses [`document-code-change`](skills/document-code-change) to read the ticket or
 Is our docs site AI-ready? It's published at https://docs.example.com and the source is in docs/. Run the site and page checks, test a few questions through the site, and tell me the ten pages that most need work.
 ```
 
-Uses [`ai-readiness`](skills/ai-readiness) to request the surfaces agents use (`llms.txt`, Markdown pages, the MCP server, ask), script the page checks on the source, and report fails in order of impact, with which ones are yours to fix and which are the platform's.
+Uses [`check-ai-readiness`](skills/check-ai-readiness) to request the surfaces agents use (`llms.txt`, Markdown pages, the MCP server, ask), script the page checks on the source, and report fails in order of impact, with which ones are yours to fix and which are the platform's.
 
 </details>
 

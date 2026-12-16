@@ -1,5 +1,5 @@
 ---
-name: ai-readiness
+name: check-ai-readiness
 metadata:
   version: "1.0"
 description: Check or fix GitBook documentation so AI assistants, coding agents, and other LLM retrieval systems can find it, read it, and quote it accurately. Use when someone asks whether docs are AI-ready or LLM-ready, how agents see a published docs site, why an assistant gives wrong answers from the docs, or to audit or fix pages, a folder, or a whole site for AI readability. Runs site checks on a published site (llms.txt, Markdown output, status codes, full-text export, MCP server, ask), page checks on source Markdown, and an answerability test, using two bundled scripts so counts are repeatable. Reports fails in order of agent traffic where analytics are available, and says which fixes belong to the writer and which to the platform. For docs published with GitBook. For docs on any other platform, use the platform-neutral ai-readiness skill in GitbookIO/docs-skills.

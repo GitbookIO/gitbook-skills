@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Page checks for the ai-readiness skill.
+"""Page checks for the check-ai-readiness skill.
 
 Reads documentation source (Markdown, GitBook-flavored or plain) and reports,
 per space, how many pages fail each scriptable check. Python 3.8+, standard

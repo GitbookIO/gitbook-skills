@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Site checks for the ai-readiness skill.
+"""Site checks for the check-ai-readiness skill.
 
 Requests the agent-facing surfaces of one published docs site and prints what
 each returned. Python 3.8+, standard library only. It sends requests to the
