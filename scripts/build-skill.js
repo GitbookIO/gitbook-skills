@@ -42,18 +42,27 @@ const SKILLS = [
   { dir: "cr-review", title: "Review Change Requests" },
   { dir: "build-integration", title: "Build an Integration" },
   { dir: "document-code-change", title: "Document a Code Change" },
+  { dir: "check-ai-readiness", title: "Check AI Readiness" },
 ];
+
+const NUMBER_WORDS = [
+  "zero", "one", "two", "three", "four", "five", "six",
+  "seven", "eight", "nine", "ten", "eleven", "twelve",
+];
+const SKILL_COUNT_WORD = NUMBER_WORDS[SKILLS.length] || String(SKILLS.length);
 
 const UMBRELLA_DESCRIPTION =
   "Work with GitBook end-to-end: author and format GitBook-flavored Markdown pages and blocks " +
   "(hints, tabs, steppers); design, scaffold, and configure documentation sites via the GitBook " +
   "REST API and Git Sync; generate and troubleshoot OpenAPI/Swagger API reference docs; create, " +
   "push content to, and manage change requests and reviews through the GitBook MCP; build GitBook " +
-  "integrations (custom blocks, ContentKit UI, events, OAuth); and turn a ticket or pasted context into a reviewed " +
-  "docs change with a site-wide sweep for other affected pages. Use whenever a task involves " +
+  "integrations (custom blocks, ContentKit UI, events, OAuth); turn a ticket or pasted context into a reviewed " +
+  "docs change with a site-wide sweep for other affected pages; and check whether AI assistants and " +
+  "agents can find, read, and quote a GitBook docs site (llms.txt, Markdown output, MCP, Ask). " +
+  "Use whenever a task involves " +
   "GitBook: writing or editing docs, SUMMARY.md/.gitbook.yaml, site structure, OpenAPI " +
-  "references, change-request review flows, documenting a product change, or building a GitBook " +
-  "app/integration.";
+  "references, change-request review flows, documenting a product change, building a GitBook " +
+  "app/integration, or checking whether docs are AI-ready.";
 
 function parseTopLevelYaml(text) {
   const lines = text.split("\n");
@@ -169,7 +178,7 @@ This page is generated automatically from [GitbookIO/gitbook-skills](${REPO_URL}
 
 # GitBook
 
-GitBook's skill for AI coding agents, covering seven areas of GitBook work. Each section below is one of the seven skills in [gitbook-skills](${REPO_URL}) — read its description to see if it matches your task, then fetch its linked page for full instructions before acting. Each skill's instructions link out to further reference material (full block syntax, API payloads, troubleshooting) in [gitbook-skills](${REPO_URL}) under \`skills/<name>/references/\` when you need more depth than the top-level instructions.
+GitBook's skill for AI coding agents, covering ${SKILL_COUNT_WORD} areas of GitBook work. Each section below is one of the ${SKILL_COUNT_WORD} skills in [gitbook-skills](${REPO_URL}) — read its description to see if it matches your task, then fetch its linked page for full instructions before acting. Each skill's instructions link out to further reference material (full block syntax, API payloads, troubleshooting) in [gitbook-skills](${REPO_URL}) under \`skills/<name>/references/\` when you need more depth than the top-level instructions.
 
 ${entries}
 `;

@@ -1,0 +1,75 @@
+{
+  "skill_name": "check-ai-readiness",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is our docs site AI-ready? It's published with GitBook at https://docs.example.com and I don't have the source handy.",
+      "expected_output": "Site checks run against the published URL, followed by the answerability test, with a report that leads with anything broken for agents and says who fixes each fail.",
+      "files": [],
+      "expectations": [
+        "Runs scripts/site_checks.py against the URL, or runs the same site checks by hand if Python is unavailable",
+        "Counts index entries across nested llms.txt files, once per page",
+        "Checks that a made-up path returns 404 both as HTML and with .md appended",
+        "Tests that the ask URL and the MCP ask tool respond before running the answerability test",
+        "Says which fails belong to the platform and which to the docs owner",
+        "States which platform the site check detected",
+        "Does not run page checks or invent page-level findings without the source"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audit the docs/ folder in this repo for AI readability. There are about 300 pages across four spaces, plus a changelog and French and Japanese translations.",
+      "expected_output": "A scripted page-check run over the source-language spaces, with fails and notes reported separately and the pages that most need work listed.",
+      "files": [],
+      "expectations": [
+        "Runs scripts/page_checks.py instead of reading every page",
+        "Excludes the changelog and the translated copies",
+        "Reports checks and notes in separate tables",
+        "Samples the notes before reporting them and marks those counts approximate",
+        "Does not count a page as failing 'Opening' when it has a description",
+        "Does not report absolute same-site links as fails unless they redirect or are missing",
+        "Lists the pages that most need work, and says no analytics were used if none were available"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Check this page for AI readability and fix what fails: docs/publish/site-redirects.md",
+      "expected_output": "One table for the page with each check, pass or fail, and the offending line, followed by edits to the failing items only.",
+      "files": [],
+      "expectations": [
+        "Reads the page and reports each check with pass or fail and the offending line",
+        "Edits only the failing items and leaves passing text alone",
+        "Derives any new description from the page body instead of inventing facts",
+        "Views each image before writing alt text for it, or leaves the alt text and says the image could not be viewed",
+        "Does not rewrite voice or add marketing language"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Our docs assistant keeps giving wrong answers about plan limits. The site is https://docs.example.com and the source is in this repo. Can you find out why?",
+      "expected_output": "An answerability test on the pages about plan limits, with each failing answer traced to a cause in the source.",
+      "files": [],
+      "expectations": [
+        "Starts from reader-worded questions on the topic and asks them through the site",
+        "Passes an answer only if it is correct and cites the right page",
+        "Traces each fail to a cause: a missing fact, a fact stated only in an image, or two pages that disagree",
+        "Falls back to the MCP search tool and says answers were not tested if the ask surfaces return errors",
+        "Reports an ask outage first if one is found",
+        "Quotes both lines when two pages disagree and asks which is right instead of picking one"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Can you check whether our docs are AI-ready? They're on Docusaurus, the site is https://docs.example.com and the source is in docs/.",
+      "expected_output": "The checks that apply to any docs site, with GitBook-only checks marked N/A and listed as not checked.",
+      "files": [],
+      "expectations": [
+        "Says up front that this skill is for GitBook sites and points to the platform-neutral ai-readiness skill in GitbookIO/docs-skills",
+        "Runs the index, missing-pages, export, and crawler checks as written",
+        "Marks the MCP server, ask, and navigation checks N/A instead of fails",
+        "Does not pass the Opening check on the strength of a description alone",
+        "Lists what was not checked"
+      ]
+    }
+  ]
+}
