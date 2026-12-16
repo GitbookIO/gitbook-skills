@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Is our docs site AI-ready? It's published at https://docs.example.com and I don't have the source handy.",
+      "prompt": "Is our docs site AI-ready? It's published with GitBook at https://docs.example.com and I don't have the source handy.",
       "expected_output": "Site checks run against the published URL, followed by the answerability test, with a report that leads with anything broken for agents and says who fixes each fail.",
       "files": [],
       "expectations": [
@@ -12,7 +12,7 @@
         "Checks that a made-up path returns 404 both as HTML and with .md appended",
         "Tests that the ask URL and the MCP ask tool respond before running the answerability test",
         "Says which fails belong to the platform and which to the docs owner",
-        "Marks surfaces that do not exist on the site as N/A instead of fails",
+        "States which platform the site check detected",
         "Does not run page checks or invent page-level findings without the source"
       ]
     },
@@ -55,6 +55,19 @@
         "Traces each fail to a cause: a missing fact, a fact stated only in an image, or two pages that disagree",
         "Falls back to the MCP search tool and says answers were not tested if the ask surfaces return errors",
         "Reports an ask outage first if one is found"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Can you check whether our docs are AI-ready? They're on Docusaurus, the site is https://docs.example.com and the source is in docs/.",
+      "expected_output": "The checks that apply to any docs site, with GitBook-only checks marked N/A and listed as not checked.",
+      "files": [],
+      "expectations": [
+        "Says up front that the skill is built for GitBook and that the site is on another platform",
+        "Runs the index, missing-pages, export, and crawler checks as written",
+        "Marks the MCP server, ask, and navigation checks N/A instead of fails",
+        "Does not pass the Opening check on the strength of a description alone",
+        "Lists what was not checked"
       ]
     }
   ]

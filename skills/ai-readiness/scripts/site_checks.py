@@ -95,9 +95,13 @@ def check_markdown(site, pages, samples):
     print("\n== Markdown output")
     picked = [url for url in pages if url.endswith(".md")][:samples]
     if not picked:
-        print("N/A   no .md page URLs in the index; pass the top pages by hand")
+        print("N/A   no .md page URLs in the index. If the site serves Markdown another way, fetch pages by hand.")
+        return
     for url in picked:
-        status, _, body = fetch(url)
+        status, headers, body = fetch(url)
+        if "html" in (headers.get("Content-Type") or "").lower() or body.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+            print("%s  %s  returned HTML, not Markdown" % (status, url[len(site):]))
+            continue
         tags = collections.Counter(
             tag.lower() for tag in re.findall(r"<(table|button|select|option|div|span|iframe|i)\b", body)
         )
@@ -152,8 +156,24 @@ def mcp_call(site, method, params=None, request_id=1):
         return status, {"error": {"message": body[:200]}}
 
 
-def check_mcp(site):
+def detect_gitbook(site):
+    """A GitBook site says so in llms.txt, or answers at GitBook's MCP address."""
+    status, _, index = fetch(site + "/llms.txt")
+    if status == 200 and "published with GitBook" in index:
+        return True
+    mcp_status, reply = mcp_call(site, "initialize", {
+        "protocolVersion": "2025-03-26", "capabilities": {},
+        "clientInfo": {"name": "ai-readiness-check", "version": "1.0"},
+    })
+    return mcp_status == 200 and "result" in reply
+
+
+def check_mcp(site, gitbook):
     print("\n== MCP server")
+    if not gitbook:
+        print("N/A   not a GitBook site, so there is no known MCP address to test.")
+        print("      If the site has an MCP server, send it an initialize request by hand.")
+        return []
     status, reply = mcp_call(site, "initialize", {
         "protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "ai-readiness-check", "version": "1.0"},
@@ -168,8 +188,11 @@ def check_mcp(site):
     return tools
 
 
-def check_ask(site, tools, question):
+def check_ask(site, tools, question, gitbook):
     print("\n== Ask responds")
+    if not gitbook:
+        print("N/A   not a GitBook site. If the site has an assistant that agents can call, test it by hand.")
+        return
     print("Question: %s" % question)
     _, _, index = fetch(site + "/llms.txt")
     if "?ask=" not in index:
@@ -245,18 +268,35 @@ def main():
     parser.add_argument("--ask", metavar="QUESTION", default="What is this documentation about?",
                         help="question for the ask check")
     parser.add_argument("--samples", type=int, default=5, help="pages to fetch as Markdown (default 5)")
+    parser.add_argument("--platform", choices=("auto", "gitbook", "other"), default="auto",
+                        help="auto (default) detects a GitBook site; other marks GitBook-only surfaces N/A")
     args = parser.parse_args()
     site = args.site.rstrip("/")
     if not re.match(r"https?://", site):
         sys.exit("Give the full site URL, starting with https://")
 
+    # A site that moved (for example to www) redirects every path. Follow that once, up front.
+    for _ in range(3):
+        status, headers, _ = fetch(site + "/llms.txt")
+        target = urllib.parse.urljoin(site + "/llms.txt", headers.get("Location") or "") if status in (301, 302, 307, 308) else ""
+        if not target.endswith("/llms.txt") or target == site + "/llms.txt":
+            break
+        print("Note: %s redirects to %s. Checking that address." % (site, target[:-len("/llms.txt")]))
+        site = target[:-len("/llms.txt")]
+
     print("Site checks for %s (requests sent as %s, no credentials)" % (site, USER_AGENT))
+    if args.platform == "auto":
+        gitbook = detect_gitbook(site)
+    else:
+        gitbook = args.platform == "gitbook"
+    print("Platform: %s" % ("GitBook" if gitbook else
+          "not GitBook. Checks for GitBook-only surfaces are N/A, not fails."))
     pages = check_index(site)
     check_markdown(site, pages, args.samples)
     check_missing(site)
     check_export(site)
-    tools = check_mcp(site)
-    check_ask(site, tools, args.ask)
+    tools = check_mcp(site, gitbook)
+    check_ask(site, tools, args.ask, gitbook)
     check_robots(site)
     if args.links:
         check_links(site, args.links)

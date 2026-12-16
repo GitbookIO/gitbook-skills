@@ -2,7 +2,7 @@
 name: ai-readiness
 metadata:
   version: "1.0"
-description: Check or fix documentation so AI assistants, coding agents, and other LLM retrieval systems can find it, read it, and quote it accurately. Use when someone asks whether docs are AI-ready or LLM-ready, how agents see a published docs site, why an assistant gives wrong answers from the docs, or to audit or fix pages, a folder, or a whole site for AI readability. Runs site checks on a published site (llms.txt, Markdown output, status codes, full-text export, MCP server, ask), page checks on source Markdown, and an answerability test, using two bundled scripts so counts are repeatable. Reports fails in order of agent traffic where analytics are available, and says which fixes belong to the writer and which to the platform. Works best on GitBook sites and applies to any Markdown docs.
+description: Check or fix GitBook documentation so AI assistants, coding agents, and other LLM retrieval systems can find it, read it, and quote it accurately. Use when someone asks whether docs are AI-ready or LLM-ready, how agents see a published docs site, why an assistant gives wrong answers from the docs, or to audit or fix pages, a folder, or a whole site for AI readability. Runs site checks on a published site (llms.txt, Markdown output, status codes, full-text export, MCP server, ask), page checks on source Markdown, and an answerability test, using two bundled scripts so counts are repeatable. Reports fails in order of agent traffic where analytics are available, and says which fixes belong to the writer and which to the platform. Built for docs published with GitBook. On other platforms it runs the checks that apply anywhere and marks the rest N/A.
 ---
 
 # AI readiness check
@@ -26,6 +26,8 @@ Documentation is AI-ready when three things hold:
 
 Both scripts need Python 3.8 or later and nothing else. If Python is not available, run the same checks by hand from the tables below.
 
+This skill is built for docs published with GitBook. Both scripts detect GitBook and say which platform they found on the first lines of their output. For anything else, see "Docs that are not on GitBook".
+
 ## Site checks
 
 Run these when you have the URL of a published site:
@@ -34,7 +36,7 @@ Run these when you have the URL of a published site:
 python3 scripts/site_checks.py https://docs.example.com --ask "A question the docs should answer"
 ```
 
-The script sends requests to that site only, without credentials, the way an outside agent would. It prints what each surface returned. For a site that is not on GitBook, a surface that does not exist is N/A, not a fail.
+The script sends requests to that site only, without credentials, the way an outside agent would. It prints what each surface returned.
 
 | Check | What passes | What to look for |
 |-------|-------------|------------------|
@@ -70,7 +72,7 @@ A fail on one of these costs an agent an answer.
 | Check | What passes | Why it matters |
 |-------|-------------|----------------|
 | Description | Frontmatter has a `description` that states what the page covers. It is not empty, not a placeholder, and not a repeat of the title. | Agents see the description in `llms.txt` and in search results before they decide to fetch the page. |
-| Opening | The Markdown an agent receives starts with a sentence that says what the page covers. On GitBook the description is printed under the title, so a page with a description passes. Without one, a page that opens with an image, a hint, or a heading fails. | The opening chunk is the one most often retrieved. |
+| Opening | The Markdown an agent receives starts with a sentence that says what the page covers. GitBook prints the description under the title, so a page with a description passes. Without one, a page that opens with an image, a hint, or a heading fails. | The opening chunk is the one most often retrieved. |
 | Body content | The page has body content. A page with only a title, or under about 30 words, fails unless it holds cards, an API reference block, or an include. | Stub pages appear in the index, and an agent that fetches one gets nothing. |
 | Values as text | Technical values (field names, paths, limits, defaults) appear in prose or tables as literal text, not only in images. | Images are invisible to most retrieval. |
 | Alt text | Every image has alt text that says what the image shows. Decorative images are the only exception. | Alt text is the only part of an image an agent can read. |
@@ -104,6 +106,22 @@ Also read for blocks that hide content. Each tab, step, and expandable should ma
 - Changelogs and release notes. They are historical, and rewriting them changes the record.
 - Generated API reference pages. Fix the specification, not the page.
 - Asset folders, includes, and pages that are intentionally internal.
+
+## Docs that are not on GitBook
+
+The checks that apply to any docs site still run. The ones that depend on GitBook are N/A, never a fail. Say in the report that the site is not on GitBook and list what was not checked.
+
+| Check | On other platforms |
+|-------|--------------------|
+| Index, Missing pages, Full-text export, Crawler rules | Run as written. |
+| Markdown output | Runs when the index links to `.md` pages. Otherwise find out how the site serves Markdown and fetch pages by hand. |
+| MCP server, Ask responds | N/A in the script, which knows only GitBook's addresses. If the site has its own MCP server or assistant, test it by hand. |
+| Opening | A description does not count, because other platforms do not print it under the title. The first block of the page must be a paragraph. |
+| Listed in navigation | N/A. The script reads `SUMMARY.md` only. |
+| Hidden pages, blocks that hide content | Apply the idea, not the GitBook syntax. |
+| Every other page check | Run as written. |
+
+To override the detection, pass `--platform gitbook` or `--platform other` to either script.
 
 ## Answerability test
 

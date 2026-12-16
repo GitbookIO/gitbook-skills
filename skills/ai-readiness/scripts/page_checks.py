@@ -86,6 +86,17 @@ def find_spaces(root):
     return sorted(spaces) or [root]
 
 
+def is_gitbook(root, spaces):
+    """GitBook source has a SUMMARY.md, a .gitbook folder, or a GitBook config file."""
+    if any(os.path.exists(os.path.join(space, "SUMMARY.md")) for space in spaces):
+        return True
+    for folder in [root] + spaces:
+        for name in (".gitbook", ".gitbook.yaml", "gitbook-docs.yaml"):
+            if os.path.exists(os.path.join(folder, name)):
+                return True
+    return False
+
+
 def pages_in(space, spaces):
     nested = [s for s in spaces if s != space and s.startswith(space + os.sep)]
     for dirpath, dirnames, filenames in os.walk(space):
@@ -105,11 +116,14 @@ def main():
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="path glob to skip, relative to the root (repeatable), e.g. 'changelog/*'")
     parser.add_argument("--json", metavar="FILE", help="write every finding to this file")
+    parser.add_argument("--platform", choices=("auto", "gitbook", "other"), default="auto",
+                        help="gitbook applies GitBook rules; auto (default) detects it from the source")
     args = parser.parse_args()
 
     root = os.path.abspath(args.root)
     site = args.site_url.rstrip("/") if args.site_url else None
     spaces = find_spaces(root)
+    gitbook = args.platform == "gitbook" or (args.platform == "auto" and is_gitbook(root, spaces))
     findings = collections.defaultdict(list)          # check or note -> [(page, detail)]
     counts = collections.defaultdict(collections.Counter)  # space -> check -> pages
     same_site_links = set()
@@ -162,10 +176,11 @@ def main():
             elif len(description) > 160:
                 record("Long description", "%d characters" % len(description))
 
-            # Opening: what an agent reads first. A description counts, because
+            # Opening: what an agent reads first. On GitBook a description counts, because
             # GitBook prints it under the title in the Markdown it serves.
             first_lines = [line.strip() for line in after_title.split("\n") if line.strip()]
-            if not description and first_lines and first_lines[0].startswith(NON_PARAGRAPH):
+            printed = bool(description) and gitbook
+            if not printed and first_lines and first_lines[0].startswith(NON_PARAGRAPH):
                 record("Opening", first_lines[0][:60])
 
             # Body content
@@ -249,7 +264,9 @@ def main():
         total = sum(counts[label][name] for label in labels)
         print("%-26s%s%8d" % (name, cells, total))
 
-    print("%d pages in %d space(s) under %s\n" % (total_pages, len(labels), root))
+    print("%d pages in %d space(s) under %s" % (total_pages, len(labels), root))
+    print("Source: %s\n" % ("GitBook" if gitbook else
+          "not GitBook. A description does not count as the opening, and navigation is not checked."))
     print("%-26s%s%8s" % ("Pages failing", "".join("%*s" % (width, label[-(width - 2):]) for label in labels), "total"))
     row("(pages)")
     for name in CHECKS:
@@ -270,6 +287,7 @@ def main():
                 {
                     "root": root,
                     "pages": total_pages,
+                    "gitbook": gitbook,
                     "checks": {name: findings[name] for name in CHECKS},
                     "notes": {name: findings[name] for name in NOTES},
                     "same_site_links": sorted(same_site_links),
