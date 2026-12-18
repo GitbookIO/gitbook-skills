@@ -107,7 +107,7 @@ gitbook integration dev will:
   • Route integration events from your organization to it
 
 GitBook sends every event with a token that is only valid for this session.
-The dev server rejects any request without it.
+The local dev server behind this tunnel rejects any request without it.
 ```
 
 With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips the question; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
