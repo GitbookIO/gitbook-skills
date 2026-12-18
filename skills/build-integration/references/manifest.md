@@ -170,7 +170,7 @@ At runtime the values appear as `context.environment.secrets.CLIENT_ID`.
 | `gitbook integration new [dir]` | Scaffold a new integration; prompts for name, title, organization, scopes. |
 | `gitbook integration check [file]` | Check the integration build. |
 | `gitbook integration publish [file]` | Publish a new version of the integration defined by the manifest (`-o/--organization` to pick the org); prints the install link. |
-| `gitbook integration dev [file]` | Start the local dev proxy — routes the installed integration's traffic to your machine. Requires the integration to be published and installed somewhere first. |
+| `gitbook integration dev [file]` | Run the integration locally: opens a Cloudflare tunnel to your machine and routes the installed integration's events (with its real secrets and tokens) to it. Asks for confirmation first; `--yes` skips it and is required in non-interactive runs, so agents need the user's explicit approval before using it. `--all` routes events from every installation, not only your organization's. `--tunnel-url <https url>` uses your own tunnel instead of Cloudflare, `--port <port>` fixes the local port it reaches. Requires the integration to be published and installed somewhere first. |
 | `gitbook integration tail` | Fetch and print the integration's execution logs. |
 | `gitbook integration unpublish [integration]` | Remove the integration from the platform (requires a token login). |
 | `gitbook whoami` | Show the authenticated user. |
