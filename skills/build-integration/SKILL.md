@@ -99,7 +99,18 @@ CLI command reference (including `gitbook whoami` and `gitbook openapi publish`)
 
 The tunnel is not open to anyone: each session registers a random token, GitBook sends it in an `X-GitBook-Dev-Session-Token` header, and a proxy on `127.0.0.1` rejects requests without it. It is still a public endpoint into the machine, and some organizations' security policies forbid it. To use the company's own tunnel instead, pass `--tunnel-url <https url>` (and `--port <port>` to fix the local port that tunnel must reach).
 
-The CLI prints that summary and asks "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips the question; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
+After building, the CLI prints:
+
+```
+gitbook integration dev will:
+  • Open a public Cloudflare tunnel to this machine
+  • Route integration events from your organization to it
+
+GitBook sends every event with a token that is only valid for this session.
+The dev server rejects any request without it.
+```
+
+With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips the question; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
 
 - **Ask the user first, every time.** Explain in plain words what `dev` will open and which events and secrets will reach this machine, and get an explicit yes for this run. A request to "test it locally" or "start the dev server" is not that yes: explain, then ask.
 - **Prefer that the user runs it themselves** in their own terminal, where they see the CLI's own prompt and keep the session in front of them.
