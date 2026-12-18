@@ -157,7 +157,7 @@ const res = await fetch('https://api.example.com/items', {
 
 - `gitbook integration dev` only works after the integration is published and installed in at least one space/site.
 - It opens a Cloudflare tunnel to the machine (or uses `--tunnel-url`) and routes the installation's events there, with the published integration's real `context.environment`: `secrets`, `apiTokens`, installer `configuration`. It asks for confirmation first and refuses to run non-interactively without `--yes`; an agent must get the user's explicit approval before running it, and never passes `--yes` on its own. See "Before running `gitbook integration dev`" in `SKILL.md`.
-- Requests reach the local dev server only with the session's `X-GitBook-Dev-Session-Token`, which GitBook adds; a request you send to the tunnel yourself gets 401. The session expires 15 minutes after the CLI's last renewal (every 5 minutes).
+- Requests reach the local dev server only with the session's `X-GitBook-Dev-Session-Token`, which GitBook adds; a request you send to the tunnel yourself gets 401. The session ends after the time chosen at the prompt or with `--expiry` (`15m`, `1h` by default, up to `24h`, or `never`): the CLI stops itself and GitBook routes events back to the published integration, even if the CLI was killed. Agents pass `--expiry` explicitly with `--yes`, and `never` only if the user asked for it.
 - The dev server URL is not for browsers — traffic comes from GitBook. Test inside `app.gitbook.com/o/<org_id>/s/<space_id>`.
 - `console.log` output can land in the *browser* console (render/action paths) or your terminal, depending on where the code executes. Check both.
 - UI changes require a browser refresh; disable browser caching during development.

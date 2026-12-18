@@ -95,7 +95,7 @@ CLI command reference (including `gitbook whoami` and `gitbook openapi publish`)
 
 - **Opens a Cloudflare quick tunnel**: a public `https://….trycloudflare.com` URL that reaches the user's machine. On first use it downloads `cloudflared` (pinned version, SHA-256 checked) to the user data folder.
 - **Routes integration events to it.** By default, events from the installations in the user's organization; with `--all`, from *every* installation of the integration, including other organizations'. Those events run against the published integration's real environment: its secrets, the installation's API tokens, installer configuration and content.
-- **Keeps the session alive**: the CLI renews it every 5 minutes, and GitBook ends it 15 minutes after the last renewal, so a killed CLI stops receiving events within 15 minutes. Ctrl+C ends it at once.
+- **Ends the session after a set time**: 15 minutes, 1 hour (the default) or no expiry, chosen at the prompt or with `--expiry <duration>` (`15m`, `1h`, anything from `1m` to `24h`, or `never`). When the time is up the CLI stops itself, and GitBook routes events back to the published integration even if the CLI was killed. With no expiry, the session lasts until the CLI ends it, so a killed CLI leaves events routed to the dead tunnel. Ctrl+C ends a session at once.
 
 The tunnel is not open to anyone: each session registers a random token, GitBook sends it in an `X-GitBook-Dev-Session-Token` header, and a proxy on `127.0.0.1` rejects requests without it. It is still a public endpoint into the machine, and some organizations' security policies forbid it. To use the company's own tunnel instead, pass `--tunnel-url <https url>` (and `--port <port>` to fix the local port that tunnel must reach).
 
@@ -110,11 +110,11 @@ GitBook sends every event with a token that is only valid for this session.
 The local dev server behind this tunnel rejects any request without it.
 ```
 
-With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips the question; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
+With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "End the session after" (15 minutes, 1 hour preselected, or No expiry; skipped with `--expiry`) and "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips both questions, with a 1-hour session unless `--expiry` says otherwise; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
 
 - **Ask the user first, every time.** Explain in plain words what `dev` will open and which events and secrets will reach this machine, and get an explicit yes for this run. A request to "test it locally" or "start the dev server" is not that yes: explain, then ask.
 - **Prefer that the user runs it themselves** in their own terminal, where they see the CLI's own prompt and keep the session in front of them.
-- **Never pass `--yes` on the user's behalf.** Pass it only after the user has explicitly approved this run after hearing what it does. Never pass `--all` unless the user asked for events from all installations, and approval for one run doesn't carry over to the next.
+- **Never pass `--yes` on the user's behalf.** Pass it only after the user has explicitly approved this run after hearing what it does. When you do, also pass `--expiry` explicitly (`1h`, or `15m` for a quick check) and tell the user when the session will end; never pass `--expiry never` unless the user asked for no expiry. Never pass `--all` unless the user asked for events from all installations, and approval for one run doesn't carry over to the next.
 - **If the user declines, or their organization doesn't allow tunnels**, don't look for a way round it: offer `--tunnel-url` with a tunnel they control, or the publish → test loop (`gitbook integration publish` to a private integration, then `gitbook integration tail` for logs).
 
 ## Runtime: fetch, events, environment, OAuth
