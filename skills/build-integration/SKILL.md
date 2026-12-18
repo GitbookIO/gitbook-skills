@@ -97,7 +97,7 @@ CLI command reference (including `gitbook whoami` and `gitbook openapi publish`)
 - **Routes integration events to it.** By default, events from the installations in the user's organization; with `--all`, from *every* installation of the integration, including other organizations'. Those events run against the published integration's real environment: its secrets, the installation's API tokens, installer configuration and content.
 - **Ends the session after a set time**: 15 minutes, 1 hour (the default) or no expiry, chosen at the prompt or with `--expiry <duration>` (`15m`, `1h`, anything from `1m` to `24h`, or `never`). When the time is up the CLI stops itself, and GitBook routes events back to the published integration even if the CLI was killed. With no expiry, the session lasts until the CLI ends it, so a killed CLI leaves events routed to the dead tunnel. Ctrl+C ends a session at once.
 
-The tunnel is not open to anyone: each session registers a random token, GitBook sends it in an `X-GitBook-Dev-Session-Token` header, and a proxy on `127.0.0.1` rejects requests without it. It is still a public endpoint into the machine, and some organizations' security policies forbid it. To use the company's own tunnel instead, pass `--tunnel-url <https url>` (and `--port <port>` to fix the local port that tunnel must reach).
+The traffic is encrypted end to end: each session registers a random 256-bit key with GitBook, and GitBook encrypts every request to the tunnel with it (AES-256-GCM, covering the event, the installation's secrets and the request headers). A proxy on `127.0.0.1` decrypts it, passes it to the dev server and encrypts the response, so Cloudflare (or your own tunnel provider) sees only ciphertext and can't read, alter or forge either direction. The proxy returns 401 for anything it can't decrypt with this session's key, a request whose timestamp is more than 5 minutes off, or a replay. The secrets are still decrypted on the machine, and the tunnel is still a public endpoint into it, and some organizations' security policies forbid it. To use the company's own tunnel instead, pass `--tunnel-url <https url>` (and `--port <port>` to fix the local port that tunnel must reach).
 
 After building, the CLI prints:
 
@@ -106,11 +106,11 @@ gitbook integration dev will:
   • Open a public Cloudflare tunnel to this machine
   • Route integration events from your organization to it
 
-GitBook sends every event with a token that is only valid for this session.
-The local dev server behind this tunnel rejects any request without it.
+GitBook encrypts every event with a key only this session holds, so Cloudflare can't read it.
+The local dev server behind this tunnel rejects any request it can't decrypt.
 ```
 
-With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "End the session after" (15 minutes, 1 hour preselected, or No expiry; skipped with `--expiry`) and "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips both questions, with a 1-hour session unless `--expiry` says otherwise; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
+With `--tunnel-url`, the first bullet reads "Route traffic from <url> to this machine" and "Cloudflare" becomes "your tunnel provider"; with `--all`, the second reads "Route integration events from all installations of <integration> to it". It then asks "End the session after" (15 minutes, 1 hour preselected, or No expiry; skipped with `--expiry`) and "Continue?" ("Continue for all installations?" with `--all`). `--yes` skips both questions, with a 1-hour session unless `--expiry` says otherwise; without it, a non-interactive run (no TTY, or `CI` set) is refused. An agent's shell is non-interactive, so:
 
 - **Ask the user first, every time.** Explain in plain words what `dev` will open and which events and secrets will reach this machine, and get an explicit yes for this run. A request to "test it locally" or "start the dev server" is not that yes: explain, then ask.
 - **Prefer that the user runs it themselves** in their own terminal, where they see the CLI's own prompt and keep the session in front of them.
