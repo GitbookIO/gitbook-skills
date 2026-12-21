@@ -37,6 +37,7 @@ const RECOMMENDED_MAX_LINES = 500;
 const SKILLS = [
   { dir: "write-docs", title: "Write & Edit Docs" },
   { dir: "configure-site", title: "Configure a Site" },
+  { dir: "design-docs", title: "Design a Docs Site" },
   { dir: "write-openapi", title: "Write OpenAPI Reference Docs" },
   { dir: "cr-create", title: "Create & Manage Change Requests" },
   { dir: "cr-review", title: "Review Change Requests" },

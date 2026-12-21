@@ -34,6 +34,7 @@ In Claude Code 2.1.275 or later, install the plugin in one step. It adds the ski
 |-------|-------------|
 | [`write-docs`](skills/write-docs) | Author and edit GitBook-flavored Markdown pages |
 | [`configure-site`](skills/configure-site) | Create and configure GitBook sites end-to-end via the GitBook MCP or REST API |
+| [`design-docs`](skills/design-docs) | Design polished, navigable GitBook sites (homepage, sections, cards, icons, layouts) with defaults from GitBook's official templates |
 | [`write-openapi`](skills/write-openapi) | Author and publish OpenAPI reference docs in GitBook |
 | [`cr-create`](skills/cr-create) | Drive a GitBook docs review flow via the GitBook MCP — create a change request, push content, request review, fix comments |
 | [`cr-review`](skills/cr-review) | Review GitBook change requests via the GitBook MCP — discover CRs, summarize changes, comment, approve or request changes |
