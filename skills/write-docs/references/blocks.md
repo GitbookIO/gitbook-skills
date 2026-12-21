@@ -341,6 +341,25 @@ Use buttons for clear call-to-action links. Supported styles: `primary` and `sec
 
 Icons use Font Awesome names (without the `fa-` prefix).
 
+**Sizes:** buttons are large by default. Add `small` or `medium` to the class list for a smaller button (`class="button primary small"`).
+
+**Action buttons:** a `<button>` with `data-action` opens Ask AI or search instead of following a link.
+
+| Action | Attributes | Effect |
+| --- | --- | --- |
+| Ask AI | `data-action="ask"`, optional `data-query` | Opens the Assistant, asking the query if one is set |
+| Search | `data-action="search"`, optional `data-query`, optional `data-scope="site"` or `"space"` | Opens search, prefilled with the query if one is set |
+
+```markdown
+<button type="button" class="button primary" data-action="ask" data-icon="gitbook-assistant">Ask a question...</button>
+
+<button type="button" class="button secondary" data-action="ask" data-query="How do I get started?" data-icon="rocket-launch">Get started</button>
+
+<button type="button" class="button secondary" data-action="search" data-scope="space">Search this space</button>
+```
+
+An Ask AI or search button with no query renders as an input field instead of a button. Put it alone in its own paragraph and use it as a homepage search or Ask AI bar. Use buttons with a query for suggested questions. Only use Ask AI when the site has the Assistant enabled; otherwise use search.
+
 ## Icons
 
 Inline icons from Font Awesome can enhance text readability.

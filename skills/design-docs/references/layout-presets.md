@@ -2,7 +2,7 @@
 
 Use these presets when making layout or customization decisions. Apply them through the current editing interface, not by copying Git Sync syntax into a native editing tool. Preserve the customer's existing conventions unless a redesign is requested.
 
-## Page layouts: observed template frontmatter
+## Page layouts from the templates
 
 The following values come from the Markdown in the official [GitBook templates repository](https://github.com/GitbookIO/gitbook-templates). "Default" means the template has no explicit override for that field, not that a specific effective value was verified in a rendered site.
 
@@ -23,7 +23,7 @@ Sources: [Home](https://github.com/GitbookIO/gitbook-templates/blob/main/landing
 
 Use the Home preset for a dedicated site-wide landing page, not every `README.md`. Use the default article layout for product documentation, tutorials, support articles and individual release pages unless content calls for another layout. For a Help Center with the normal title hidden, retain a visible, descriptive heading in the body and meaningful page metadata.
 
-## Site styling: proposed fallback preset
+## Default site styling
 
 When customer branding is not available, use this coherent starting point, adapted from the declared default site-template customization. This is a design reference, not a verified dump of effective live-site settings. Read the actual settings and supported options before changing them. Do not reset existing customer branding or apply unrelated settings to satisfy the preset.
 
@@ -60,7 +60,7 @@ Template color references for information states: info `#4499FF`, success `#00C9
 
 ## Dedicated Home acceptance criteria
 
-Use the [requested visual reference](https://gitbook-template.gitbook.io/gitbook-template-docs) as the target when accessible. Apply actual page settings, not just a wide-looking card grid:
+Use the [GitBook template site](https://gitbook-template.gitbook.io/gitbook-template-docs) as the visual target. Apply actual page settings, not just a wide-looking card grid:
 
 ```yaml
 layout:
@@ -77,4 +77,4 @@ layout:
     visible: false
 ```
 
-Keep section tabs and header. Require a prominent native search experience on Home; site search style `Prominent` is a starting setting, not proof of a large in-page search bar. Use the native in-content Ask AI button with empty query and Large size described in [interactive buttons](interactive-buttons.md); verify full-width rendering. If no supported setting or block can achieve it, report that limitation rather than drawing a fake search field or claiming success. Do not hide the sidebar globally on ordinary documentation pages.
+Keep section tabs and header. Require a prominent native search experience on Home; site search style `Prominent` is a starting setting, not proof of a large in-page search bar. Use the native in-content Ask AI button with empty query and Large size (see the action buttons in `write-docs` `references/blocks.md`); verify it renders as an input. If no supported setting or block can achieve it, report that limitation rather than drawing a fake search field or claiming success. Do not hide the sidebar globally on ordinary documentation pages.

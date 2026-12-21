@@ -1,6 +1,6 @@
 # GitBook template patterns
 
-These patterns are distilled from the official [GitBook templates repository](https://github.com/GitbookIO/gitbook-templates). They are design references, not mandatory structures or production-ready sample content. Numeric card counts, nesting limits, description requirements, icon matching and fallback choices in the skill are proposed defaults, not exact template constraints. Adapt to the product and editing surface.
+These patterns are distilled from the official [GitBook templates repository](https://github.com/GitbookIO/gitbook-templates). They are design references, not mandatory structures or production-ready sample content. Numeric card counts, nesting limits, description requirements, icon matching and fallback choices in the skill are suggested defaults, not exact template constraints. Adapt to the product and editing surface.
 
 ## Contents
 
@@ -129,7 +129,7 @@ All 28 non-release Markdown pages in the reviewed templates set page-level icons
 | Changelog | `clock-rotate-left` |
 | Help Center | `life-ring` |
 
-Use a consistent icon style and prefer matching icon-based navigation cards to their target pages (a proposed refinement, not a universal template convention). Use `file-lines` as the proposed fallback for a new page without an obvious semantic icon. Keep established customer conventions when working with existing docs.
+Use a consistent icon style and prefer matching icon-based navigation cards to their target pages (a refinement, not a universal template convention). Use `file-lines` as the fallback for a new page without an obvious semantic icon. Keep established customer conventions when working with existing docs.
 
 ## 3. Article patterns
 
@@ -162,4 +162,4 @@ Describe the actual changes and their impact.
 {% endupdates %}
 ```
 
-Use one feed with dated entries, newest first. Add relevant tags and links to full release articles when available. Individual release articles can remain ordinary pages. The internal agent also documents Updates in [blocks.tsx](https://github.com/GitbookIO/gitbook-x/blob/main/packages/backend-ai/src/prompts/blocks.tsx); verify that the editing interface actually preserves the block and its supported attributes.
+Use one feed with dated entries, newest first. Add relevant tags and links to full release articles when available. Individual release articles can remain ordinary pages. Verify that the editing interface actually preserves the block and its supported attributes.
